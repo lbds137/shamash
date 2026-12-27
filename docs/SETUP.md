@@ -16,11 +16,11 @@ was wrong.
 ## Before you start
 
 Commands call each other by number. YAGPDB gives every custom command a number, different on
-every server. The file `deploy/panel.json` lists the numbers, and `config_sync` copies them
+every server. You list your numbers in a file, and the `config_sync` command copies them
 into YAGPDB's database once an hour so that commands can find each other.
 
 The `deploy/panel.json` in this repository lists the maintainer's own servers.
-**Replace it with yours** (step 4). Until you do, `config_sync` does nothing on your server.
+**You make your own** (step 4). The committed `config_sync` does nothing on your server.
 
 You do not need every command. Commands that work only together:
 
@@ -91,26 +91,29 @@ names.
 
 ## 4. List your numbers
 
-Replace `deploy/panel.json` with a copy of [`deploy/panel.example.json`](../deploy/panel.example.json)
-(its IDs are made up), then:
+Copy [`deploy/panel.example.json`](../deploy/panel.example.json) (its IDs are made up) to your
+own file, which git ignores, so that updating does not overwrite it:
+
+```bash
+cp deploy/panel.example.json deploy/panel.local.json
+```
+
+In `deploy/panel.local.json`:
 
 - set `guild` to your server's ID (in Discord, turn on Developer Mode, right-click the
   server, Copy Server ID)
 - set `tier` to `premium` or `free`
 - change each command's number to yours, and delete the lines of commands you did not add
 
-Then generate `config_sync`:
+Then generate your copy of `config_sync`:
 
 ```bash
-python3 scripts/gen-config-sync.py
+python3 scripts/gen-config-sync.py --panel deploy/panel.local.json --out config_sync.local.gohtml
 ```
 
-Paste the new `commands/plumbing/config_sync.gohtml` into your `config_sync` command, and
-check that it is enabled and has a channel. It runs within an hour. Steps 5 and 6 can go ahead
-before then; step 7 has to wait for it.
-
-`make ci` expects a number for every command file, so it reports the ones you left out. That
-check is for upkeep of the full set and does not affect your server.
+Paste `config_sync.local.gohtml` into your `config_sync` command, and check that it is enabled
+and has a channel. It runs within an hour. Steps 5 and 6 can go ahead before then; step 7 has
+to wait for it.
 
 ## 5. First-time setup
 
@@ -173,7 +176,8 @@ Without `/db`, change the stored prefix with `/edit entry section:Global name:Co
 ## Updating
 
 YAGPDB does not read this repository. To update, pull, then paste each changed file into its
-command again. `config_sync` only needs pasting again when your numbers change.
+command again, except `config_sync`: generate yours again (step 4) when your numbers change or
+you add a command.
 
 The other files in `deploy/` and the `deploy-manifest` make target are the maintainer's
 browser-based deploy tooling, set up for this repository. You do not need them.
