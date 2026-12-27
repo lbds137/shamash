@@ -89,6 +89,13 @@
     {{ $messageID := index $gcmSlice 2 }}
 
     {{ $message := getMessage $channelID $messageID }}
+    {{/* the member must be able to see that channel themselves (View Channel, 1024; YAGPDB
+        reads a thread's from its parent): otherwise the link is treated as pointing at nothing */}}
+    {{ if $message }}
+        {{ if not (bitwiseAnd (getTargetPermissionsIn .User.ID $channelID) 1024) }}
+            {{ $message = "" }}
+        {{ end }}
+    {{ end }}
     {{ $guildCheck := eq .Guild.ID (toInt $guildID) }}
     {{ if and $message $guildCheck }}
         {{ $msgAuthor := $message.Author }}

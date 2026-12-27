@@ -2274,3 +2274,47 @@ tests:
       db_checks:
         - { user_id: 0, key: "Inactivity Prune", value_equals: { Next Date: "kept" } }
       sent_messages: []
+
+  # ===== a linked message is read only where the member can see the channel =====
+  # The default guild owner is the invoker (every permission), so these name another owner
+  # and give @everyone (the guild's id) View Channel (1024).
+  - name: "hugemoji - A link into a channel the member can't view expands nothing"
+    template: "../../../commands/general/hugemoji.gohtml"
+    context:
+      args: ["https://discord.com/channels/111222333444555666/700000000000000002/800000000000000001"]
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+        channels:
+          - { id: 999999999, name: "yagpdb" }
+          - id: 700000000000000002
+            name: "staff-room"
+            permission_overwrites:
+              - { id: 111222333444555666, deny: 1024 }
+      messages:
+        - id: 800000000000000001
+          channel_id: 700000000000000002
+          author_id: 222333444555666777
+          content: "<:test:123456789012345678>"
+    assertions:
+      sent_messages:
+        - { embed_title: "Invalid Argument", embed_contains: "No custom emoji were found in the input or linked messages" }
+
+  - name: "hugemoji - A member who can view the linked channel gets its emoji"
+    template: "../../../commands/general/hugemoji.gohtml"
+    context:
+      args: ["https://discord.com/channels/111222333444555666/700000000000000002/800000000000000001"]
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+        channels:
+          - { id: 999999999, name: "yagpdb" }
+          - { id: 700000000000000002, name: "lounge" }
+      messages:
+        - id: 800000000000000001
+          channel_id: 700000000000000002
+          author_id: 222333444555666777
+          content: "<:test:123456789012345678>"
+    assertions:
+      sent_messages:
+        [{ embed_title: "Emoji Expander", embed_contains: "Click or tap here to view the message" }]
