@@ -748,6 +748,9 @@ type DBCheck struct {
 	ValueEquals   interface{} `yaml:"value_equals"`
 	ValueContains string      `yaml:"value_contains"`
 	NotExists     bool        `yaml:"not_exists"`
+	// ExpiresIn is the whole seconds from the entry's last write to its expiry (dbSetExpire's
+	// ttl); 0 expects an entry that never expires. Unset, the expiry isn't checked.
+	ExpiresIn *int `yaml:"expires_in"`
 }
 
 // MessageCheck defines a sent message assertion.
