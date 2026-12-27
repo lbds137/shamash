@@ -105,7 +105,7 @@ Text commands use your server's YAGPDB prefix, written `-` below.
 |------|--------------|
 | `db_slash.gohtml` | `/db`: view, browse, set, add, remove, delete and export stored entries. Replies are private; members reach their own entries, staff also the server's and other members'. Changing the server's Roles, Staff and Commands sections takes Administrator |
 | `db_get_embed.gohtml` | Show a stored value in an embed |
-| `db_get_text.gohtml` | Show a stored value as plain text |
+| `db_get_text.gohtml` | Show a stored value as plain text. The reply names who asked and pings nobody |
 | `simple_db_lookup.gohtml` | **Staff.** Look up a server entry by section and name |
 
 ### General and knowledge

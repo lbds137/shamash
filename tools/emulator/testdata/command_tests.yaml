@@ -2005,7 +2005,7 @@ tests:
       args: ["0", "Admin:Welcome Message:Deeper"]
       user: { roles: [111111111] }
     assertions:
-      sent_messages: [{ content_equals: "### Admin > Welcome Message > Deeper\n\n(no result found)" }]
+      sent_messages: [{ content_equals: "### Admin > Welcome Message > Deeper\n\n(no result found)\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_text - A missing nested key keeps its title"
     template: "../../../commands/db/db_get_text.gohtml"
@@ -2013,7 +2013,7 @@ tests:
       args: ["0", "Nope:x"]
       user: { roles: [111111111] }
     assertions:
-      sent_messages: [{ content_equals: "### Nope > x\n\n(no result found)" }]
+      sent_messages: [{ content_equals: "### Nope > x\n\n(no result found)\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_embed - A stored 0 is a value"
     template: "../../../commands/db/db_get_embed.gohtml"
@@ -2031,7 +2031,7 @@ tests:
       args: ["0", "Admin"]
       user: { roles: [111111111] }
     assertions:
-      sent_messages: [{ content_equals: "### Admin\n\n```\n{\n\t\"Welcome Message\": \"Welcome to the server!\"\n}\n```" }]
+      sent_messages: [{ content_equals: "### Admin\n\n```\n{\n\t\"Welcome Message\": \"Welcome to the server!\"\n}\n```\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_text - A missing key without a colon"
     template: "../../../commands/db/db_get_text.gohtml"
@@ -2039,7 +2039,7 @@ tests:
       args: ["0", "Nope"]
       user: { roles: [111111111] }
     assertions:
-      sent_messages: [{ content_equals: "### Nope\n\n(no result found)" }]
+      sent_messages: [{ content_equals: "### Nope\n\n(no result found)\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_text - A stored empty text is a value"
     template: "../../../commands/db/db_get_text.gohtml"
@@ -2049,7 +2049,7 @@ tests:
     setup_db:
       - { user_id: 0, key: "Empty", value: "" }
     assertions:
-      sent_messages: [{ content_equals: "### Empty\n\n\"\"" }]
+      sent_messages: [{ content_equals: "### Empty\n\n\"\"\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_embed - A key without a colon"
     template: "../../../commands/db/db_get_embed.gohtml"
@@ -2102,7 +2102,7 @@ tests:
     setup_db:
       - { user_id: 987654321098765432, key: "Profile", value: "hello" }
     assertions:
-      sent_messages: [{ content_equals: "### Profile\n\nhello" }]
+      sent_messages: [{ content_equals: "### Profile\n\nhello\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_text - Staff can look up user 0 (Admin dict)"
     template: "../../../commands/db/db_get_text.gohtml"
@@ -2119,7 +2119,7 @@ tests:
     setup_db:
       - { user_id: 987654321098765432, key: "Profile", value: "hello" }
     assertions:
-      sent_messages: [{ content_equals: "### Profile\n\nhello" }]
+      sent_messages: [{ content_equals: "### Profile\n\nhello\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_text - ExecData with a UserID stays trusted (no staff check)"
     template: "../../../commands/db/db_get_text.gohtml"
@@ -2128,7 +2128,7 @@ tests:
     setup_db:
       - { user_id: 987654321098765432, key: "Profile", value: "hello" }
     assertions:
-      sent_messages: [{ content_equals: "### Profile\n\nhello" }]
+      sent_messages: [{ content_equals: "### Profile\n\nhello\n-# Looked up by <@987654321098765432>" }]
 
   - name: "db_get_embed - A member can't look up user 0 (Admin dict)"
     template: "../../../commands/db/db_get_embed.gohtml"
@@ -2318,3 +2318,25 @@ tests:
     assertions:
       sent_messages:
         [{ embed_title: "Emoji Expander", embed_contains: "Click or tap here to view the message" }]
+
+  # ===== db_get_text: the reply names who asked and notifies nobody =====
+  - name: "db_get_text - A stored mention notifies nobody and the reply names who asked"
+    template: "../../../commands/db/db_get_text.gohtml"
+    context:
+      args: ["0", "Admin:Note"]
+      user: { roles: [111111111] }
+    setup_db:
+      - { user_id: 0, key: "Admin", value: { Note: "hello <@222333444555666777> and @everyone" } }
+    assertions:
+      sent_messages:
+        - content_contains: "hello <@222333444555666777> and @everyone"
+          pings: {}
+        - content_contains: "\n-# Looked up by <@987654321098765432>"
+
+  - name: "db_get_text - A run without a key says so and names nobody"
+    template: "../../../commands/db/db_get_text.gohtml"
+    context:
+      args: []
+    assertions:
+      sent_messages:
+        - { content_equals: "### Missing Argument\n\n⚠️ You did not provide a key to look up!" }

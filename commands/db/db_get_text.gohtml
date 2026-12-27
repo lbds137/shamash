@@ -90,6 +90,14 @@
     {{ $result = "⚠️ You did not provide a key to look up!" }}
 {{ end }}
 
-{{ sendMessage nil (joinStr "" "### " $title "\n\n" $result) }}
+{{/* a looked-up key and value are text a member may have written: the reply says who asked
+    for it, and pings nobody (allowed_mentions nil; the name still shows as a mention) */}}
+{{ $askedBy := "" }}
+{{ if and $key (not $refused) }}
+    {{ $askedBy = joinStr "" "\n-# Looked up by <@" (toString .User.ID) ">" }}
+{{ end }}
+{{ sendMessage nil (complexMessage
+    "content" (joinStr "" "### " $title "\n\n" $result $askedBy)
+    "allowed_mentions" nil) }}
 
 {{ deleteTrigger $deleteTriggerDelay }}
