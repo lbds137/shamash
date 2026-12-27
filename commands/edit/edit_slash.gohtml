@@ -306,7 +306,9 @@
 			{{ $uid := .Member.User.ID }}
 			{{ $stamp := currentTime.Unix }}
 			{{ $record.Set "stamp" $stamp }}
-			{{ dbSet $uid "Edit Pending" $record }}
+			{{/* the buttons stop working an hour after the stamp (edit_confirm), so the record
+				goes then too */}}
+			{{ dbSetExpire $uid "Edit Pending" $record 3600 }}
 			{{ $embedColor := toInt ((dbGet 0 "Global").Value.Get "Embed Color") }}
 			{{ $row := cslice
 				(cbutton "label" $button "style" "danger"

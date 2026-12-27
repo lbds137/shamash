@@ -47,7 +47,7 @@ delete confirm's buttons to a Message Component trigger. A CC has one trigger ty
   custom ids at 100 INCLUDING the `templates-` prefix YAGPDB adds (10 chars,
   vendor components.go:1102-1117). The prefix is stripped before trigger matching,
   so trigger regexes are written against the bare ids (the `^ca:` pattern).
-- **Delete record**: `/edit delete` writes `dbSet <uid> "Edit Pending" (sdict
+- **Delete record**: `/edit delete` writes `dbSetExpire <uid> "Edit Pending" (sdict
   "kind" "rule"|"entry" "rule" <n> "category" <cat> "key" <key> "stamp" <stamp>)`,
   where `<stamp>` is the same value as the buttons' id stamp (computed once). One record
   per user, overwritten by the next delete, so the confirm acts only when the button's
@@ -55,8 +55,8 @@ delete confirm's buttons to a Message Component trigger. A CC has one trigger ty
   replaced this confirm"), and a record without a stamp (written before this) never
   matches. `go` on a match deletes and `dbDel`s the record. `no` (Dismiss) always closes
   the message ("Dismissed.", even with nothing pending) and `dbDel`s the record only on a
-  match, so dismissing a stale confirm leaves the newer pending one alone. Abandoned
-  records linger on the spawner's row until overwritten.
+  match, so dismissing a stale confirm leaves the newer pending one alone. An abandoned
+  record expires an hour after its stamp (the `3600` ttl), when its buttons stop working.
   The rule number could ride inline in the id, but one record shape keeps the
   confirm handler a single code path.
 
