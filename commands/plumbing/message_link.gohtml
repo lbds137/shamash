@@ -206,7 +206,7 @@
     {{ end }}
     {{ $fields = $fields.Append (sdict
       "name" "Original Channel"
-      "value" (joinStr "" "#️⃣ [" $targetChannel.Name "](" (index (split $trigger $mID) 0) ")")
+      "value" (joinStr "" "#️⃣ [" $targetChannel.Name "](" (reReplace `[^/]+\z` $trigger "") ")")
       "inline" false
     ) }}
     {{ $msgLink := joinStr "" "🔗 [Click or tap here to view the message.](" $trigger ")" }}

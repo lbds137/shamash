@@ -71,9 +71,11 @@
 				"inline" false
 			) }}
 		{{ end }}
+		{{/* the channel's link is the message link without its last part (not a split at
+			the message ID: a forum post's first message has its thread's ID) */}}
 		{{ $fields = $fields.Append (sdict
 			"name" "Original Channel"
-			"value" (joinStr "" "#️⃣ [" $targetChannel.Name "](" (index (split $messageLink $messageID) 0) ")")
+			"value" (joinStr "" "#️⃣ [" $targetChannel.Name "](" (reReplace `[^/]+\z` $messageLink "") ")")
 			"inline" false
 		) }}
 		{{ $fields = $fields.Append (sdict
