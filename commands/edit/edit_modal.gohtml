@@ -122,6 +122,15 @@
 			{{ if and $create (reFind "(?i)\\A\\s*new:" $categoryArg) }}
 				{{ $refused = "⚠️ Leave out `new:` — the `create` option does that now." }}
 			{{ end }}
+			{{/* Roles, Staff and Commands say who is staff, which roles a hiatus hands back and
+				which command an execCC reaches: those three take Administrator (bit 8; the owner
+				has every bit). Checked here on the name the write below uses, whatever the form
+				was opened with */}}
+			{{ if in (cslice "roles" "staff" "commands") (lower $category) }}
+				{{ if not (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8) }}
+					{{ $refused = "⚠️ Only an Administrator can change the Roles, Staff and Commands sections." }}
+				{{ end }}
+			{{ end }}
 			{{ $categoryEntry := "" }}
 			{{ if not $refused }}
 				{{ $categoryEntry = dbGet 0 $category }}

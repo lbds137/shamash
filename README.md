@@ -48,7 +48,7 @@ Text commands use your server's YAGPDB prefix, written `-` below.
 | `rule_slash.gohtml` | `/rule`: show one rule by number, or browse them all |
 | `rules_pager.gohtml` | The buttons and menu of the `/rule` browse view |
 | `rules.gohtml` | **Staff.** `-rules`: post the server rules, all or a range |
-| `edit_slash.gohtml` | **Staff.** `/edit`: edit a rule or a stored entry in a form, or delete one after a confirmation |
+| `edit_slash.gohtml` | **Staff.** `/edit`: edit a rule or a stored entry in a form, or delete one after a confirmation. The Roles, Staff and Commands sections take Administrator |
 | `edit_modal.gohtml` | **Staff.** Saves what the `/edit` form submits |
 | `edit_confirm.gohtml` | **Staff.** The confirmation buttons of the `/edit` deletes |
 | `edit_pick.gohtml` | **Staff.** The menu shown by `/edit entry` with no options |
@@ -102,7 +102,7 @@ Text commands use your server's YAGPDB prefix, written `-` below.
 
 | File | What it does |
 |------|--------------|
-| `db_slash.gohtml` | `/db`: view, browse, set, add, remove, delete and export stored entries. Replies are private; members reach their own entries, staff also the server's and other members' |
+| `db_slash.gohtml` | `/db`: view, browse, set, add, remove, delete and export stored entries. Replies are private; members reach their own entries, staff also the server's and other members'. Changing the server's Roles, Staff and Commands sections takes Administrator |
 | `db_get_embed.gohtml` | Show a stored value in an embed |
 | `db_get_text.gohtml` | Show a stored value as plain text |
 | `simple_db_lookup.gohtml` | **Staff.** Look up a server entry by section and name |

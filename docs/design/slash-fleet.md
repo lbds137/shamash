@@ -409,7 +409,8 @@ keys the commands read.
 
 Out of scope: `Staff.Roles` (a list; `/staff roles` owns it), Directory's exclude lists
 (category and channel NAMES, not IDs), Global's non-ID settings. Unsetting a key stays
-`/edit` (a slash picker can't send "none").
+`/edit` (a slash picker can't send "none"), and takes Administrator like every `/edit` or
+`/db` change to the Roles, Staff and Commands sections.
 
 - `commands/plumbing/setup_slash.gohtml`, Slash Command `setup`, Staff Utility, Defer
   `None`. Subcommands: `view`, `roles` (the five role options, all optional), `channels`
