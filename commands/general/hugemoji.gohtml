@@ -53,6 +53,13 @@
   {{- $channelID := index $msgLinkSlice (sub $mlsLen 2) -}}
   {{- $messageID := index $msgLinkSlice (sub $mlsLen 1) -}}
   {{- $msg := getMessage $channelID $messageID -}}
+  {{- /* the member must be able to see that channel themselves (View Channel, 1024; YAGPDB
+    reads a thread's from its parent): otherwise the link is treated as pointing at nothing */ -}}
+  {{- if $msg -}}
+    {{- if not (bitwiseAnd (getTargetPermissionsIn $.User.ID $channelID) 1024) -}}
+      {{- $msg = "" -}}
+    {{- end -}}
+  {{- end -}}
 
   {{- $guildCheck := eq $triggerMsgObj.GuildID (toInt $guildID) -}}
   {{- $thatChannelNSFW := false -}}

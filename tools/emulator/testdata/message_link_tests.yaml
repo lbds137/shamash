@@ -289,3 +289,48 @@ tests:
       sent_messages:
         - { channel_id: 123456789012345678, embed_title: "Message Link", content_equals: "" }
       deletions: []
+
+  # ===== a message is quoted only where the member who linked it can see the channel =====
+  # The default guild owner is the invoker (every permission), so these name another owner
+  # and give @everyone (the guild's id) View Channel (1024).
+  - name: "message_link: a link into a channel the linker can't view is not expanded"
+    template: "../../../commands/plumbing/message_link.gohtml"
+    context:
+      message_content: "https://discord.com/channels/111222333444555666/900000000000000002/700000000000000001"
+      exec_data:
+        Message:
+          Content: "https://discord.com/channels/111222333444555666/900000000000000002/700000000000000001"
+          GuildID: 111222333444555666
+          ChannelID: 123456789012345678
+          Author: { ID: 987654321098765432, String: "Linker#0001" }
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - id: 900000000000000002
+            name: "staff-room"
+            permission_overwrites:
+              - { id: 111222333444555666, deny: 1024 }
+    expected:
+      output_equals: ""
+    assertions:
+      sent_messages: []
+      deletions: []
+
+  - name: "message_link: a linker who can view the channel gets the quote"
+    template: "../../../commands/plumbing/message_link.gohtml"
+    context:
+      message_content: "https://discord.com/channels/111222333444555666/900000000000000002/700000000000000001"
+      exec_data:
+        Message:
+          Content: "https://discord.com/channels/111222333444555666/900000000000000002/700000000000000001"
+          GuildID: 111222333444555666
+          ChannelID: 123456789012345678
+          Author: { ID: 987654321098765432, String: "Linker#0001" }
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+    assertions:
+      sent_messages:
+        - { channel_id: 123456789012345678, embed_title: "Message Link", embed_contains: "I like tea." }

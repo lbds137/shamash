@@ -304,3 +304,50 @@ tests:
     assertions:
       sent_messages:
         - { has_embed: true, embed_title: "Avatar Viewer", embed_contains: '"color": 5793266' }
+
+  # ===== the linked message is read only where the member can see the channel =====
+  # The default guild owner is the invoker (every permission), so these name another owner
+  # and give @everyone (the guild's id) View Channel (1024).
+  - name: "avatar_viewer: a link into a channel the member can't view is treated like a message that's gone"
+    template: "../../../commands/general/avatar_viewer.gohtml"
+    context:
+      args: ["https://discord.com/channels/111222333444555666/900000000000000002/700000000000000002"]
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - id: 900000000000000002
+            name: "logs"
+            permission_overwrites:
+              - { id: 111222333444555666, deny: 1024 }
+      messages:
+        - id: 700000000000000002
+          channel_id: 900000000000000002
+          author_id: 204255221017214977
+          embeds:
+            - description: "**🔨Banned** bad_user *(ID 666666666666666666)*\n📄**Reason:** spam"
+              thumbnail: { url: "https://cdn.discordapp.com/avatars/666666666666666666/def.png" }
+    strict: true
+    assertions:
+      sent_messages:
+        - embed_contains: "No avatar found in that message"
+
+  - name: "avatar_viewer: a member who can view the channel gets the avatar"
+    template: "../../../commands/general/avatar_viewer.gohtml"
+    context:
+      args: ["https://discord.com/channels/111222333444555666/900000000000000002/700000000000000002"]
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 1024 }]
+      messages:
+        - id: 700000000000000002
+          channel_id: 900000000000000002
+          author_id: 204255221017214977
+          embeds:
+            - description: "**🔨Banned** bad_user *(ID 666666666666666666)*\n📄**Reason:** spam"
+              thumbnail: { url: "https://cdn.discordapp.com/avatars/666666666666666666/def.png" }
+    strict: true
+    assertions:
+      sent_messages:
+        - embed_contains: '"value": "666666666666666666"'

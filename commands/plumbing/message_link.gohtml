@@ -43,6 +43,12 @@
   {{ $cID = index $gcmSlice 1 }}
   {{ $mID = index $gcmSlice 2 }}
   {{ $msg = getMessage $cID $mID }}
+  {{/* only a message the member can see themselves (View Channel, 1024) */}}
+  {{ if $msg }}
+    {{ if not (bitwiseAnd (getTargetPermissionsIn .User.ID $cID) 1024) }}
+      {{ $msg = "" }}
+    {{ end }}
+  {{ end }}
 {{ end }}
 
 {{ $execDataCheck := .ExecData.Message }}
