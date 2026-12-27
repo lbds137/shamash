@@ -271,8 +271,10 @@ EditOriginalInteractionResponse, ephemeral from the defer; the emulator records
 `deferred_edit`). Not `sendResponse`: after a defer that is a followup
 (context_interactions.go:350-363, 446-448), which leaves the "thinking..." message unfilled.
 
-Success order: refusal checks; roles taken (hiatus, held roles from `hasRoleID`, the
-interaction member's own roles, no API call) or given (unhiatus); `Staff` dict written;
+Success order: refusal checks; for hiatus the `Staff` dict is written and then the roles
+taken (held roles from `hasRoleID`, the interaction member's own roles, no API call), so a
+run that stops part-way leaves a record `/unhiatus` can use; for unhiatus the roles are
+given and then the `Staff` dict written;
 ONE execCC to embed_exec WITHOUT `Respond` posting the record to Mod Log (the current
 channel when Mod Log is unset, as today); then the ephemeral reply naming the roles
 removed or restored (`<@&id>` mentions; an ephemeral message notifies nobody). Refusals
