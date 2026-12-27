@@ -135,10 +135,9 @@ tests:
     snapshot: true
 
   # Renamed 2026-09-27 (was "links in code are ignored"): the old regex-trigger ignore
-  # filter (prefix/code-block detection) only applies without exec_data. log_user always
-  # calls with exec_data.Message set, so $execDataCheck is true unconditionally and this
-  # code-block content is no longer ignored -- that's exactly what log_user relies on
-  # (it does its own filtering before calling message_link).
+  # filter (prefix/code-block detection) only applies without exec_data. A caller that
+  # passes exec_data.Message makes $execDataCheck true, so this code-block content is not
+  # ignored: such a caller does its own filtering before calling message_link.
   - name: "message_link: exec_data bypasses the code-block ignore filter"
     template: "../../../commands/plumbing/message_link.gohtml"
     context:
@@ -270,10 +269,10 @@ tests:
           embed_title: "Message Link"
           embed_contains: '"description": "the original quote"'
 
-  # Mirrors exactly how log_user calls message_link: DisableAuthor/DisableQuote/KeepTrigger
-  # all true, so neither the quote/author preamble nor the trigger deletion happens -- only
-  # the embed is sent, and the trigger message is left alone.
-  - name: "message_link: exec_data mirrors log_user (DisableAuthor/DisableQuote/KeepTrigger)"
+  # A caller that only wants the embed: DisableAuthor/DisableQuote/KeepTrigger all true, so
+  # neither the quote/author preamble nor the trigger deletion happens -- only the embed is
+  # sent, and the trigger message is left alone.
+  - name: "message_link: exec_data with DisableAuthor/DisableQuote/KeepTrigger"
     template: "../../../commands/plumbing/message_link.gohtml"
     context:
       message_content: "look https://discord.com/channels/111222333444555666/900000000000000002/700000000000000001"

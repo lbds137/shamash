@@ -32,7 +32,7 @@ Every deployed command lives in one tree, `commands/<topic>/`, with a folder per
   (channel_activity, channel_activity_pager, channel_tracker, directory, channel_link,
   message_pointer, pointer_slash), `knowledge/` (define_slash), `general/` (avatar_menu, avatar_viewer,
   dismiss, emoji_menu, hugemoji, prompt, prompt_post, timestamp_slash; timestamp is
-  disabled on main, kept for lotv and The Rose), `plumbing/` (embed_exec, message_link, log_user,
+  disabled on main, kept for lotv and The Rose), `plumbing/` (embed_exec, message_link,
   ticket_clean, bootstrap, config_sync, setup_slash).
 - `config_sync` (hourly) writes every command's panel id into the `Commands` dict; it is
   generated from `deploy/panel.json` by `make config-sync` (never edit it by hand), and
@@ -75,9 +75,7 @@ Retired commands (`retired/`) are kept for reference and never deployed.
 2. **Service Commands**
    - `embed_exec` - Universal embed creation service
    - `db_slash` (`/db`) - Database operations interface; inactivity execCCs it
-   - `message_link` - Message reference and linking service, called by log_user
-     (both in commands/plumbing/; message_link deploys normally, log_user is the unmanaged
-     one: never deployed, its live copy holds the real watched ID)
+   - `message_link` - Message reference and linking service; no command in this repo calls it
    - `simple_db_lookup` - Database lookup utility; editing is `/edit` (edit_slash)
 
 3. **Command Structure**
@@ -267,8 +265,8 @@ Fallback, only when Claude-in-Chrome or the panel login is unavailable: the owne
 each changed `.gohtml` file into the YAGPDB control panel by hand. `make changed-since-deploy`
 lists the command files that changed since the `deployed` git tag; after pasting them, move
 the tag with `make mark-deployed`. It skips files `deploy/panel.json`'s `"unmanaged"` list
-names (e.g. `log_user`) and prints a `skipped (unmanaged, ...)` line for each instead, since
-pasting one would overwrite the live copy's real values with this repo's placeholder.
+names and prints a `skipped (unmanaged, ...)` line for each instead, since
+pasting one would overwrite the live copy's real values with this repo's placeholders.
 
 Deploy rounds are Claude's (owner ruling 2026-11-22): once a round of work has merged, run
 the skill (dry run, then main AND rose, then `make mark-deployed`) without asking, and
