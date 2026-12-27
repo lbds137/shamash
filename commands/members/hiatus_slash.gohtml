@@ -44,12 +44,9 @@
 	{{- else if eq (len $held) 0 -}}
 		{{- print "⚠️ You have no staff roles to give up. (Already on hiatus? /unhiatus brings them back.)" -}}
 	{{- else -}}
-		{{- $mentions := cslice -}}
-		{{- range $roleID := $held -}}
-			{{- takeRoleID $userID $roleID -}}
-			{{- $mentions = $mentions.Append (print "<@&" $roleID ">") -}}
-		{{- end -}}
-		{{- /* A role re-granted during a hiatus joins the earlier record, not replaces it */ -}}
+		{{- /* the record is written before any role goes: a run that stops part-way leaves
+			a record /unhiatus can use, never a member with neither roles nor record.
+			A role re-granted during a hiatus joins the earlier record, not replaces it */ -}}
 		{{- $record := or ($hiatusDict.Get (toString $userID)) cslice -}}
 		{{- range $roleID := $held -}}
 			{{- if not (in $record $roleID) -}}
@@ -59,6 +56,11 @@
 		{{- $hiatusDict.Set (toString $userID) $record -}}
 		{{- $staffDict.Set "Hiatus" $hiatusDict -}}
 		{{- dbSet 0 "Staff" $staffDict -}}
+		{{- $mentions := cslice -}}
+		{{- range $roleID := $held -}}
+			{{- takeRoleID $userID $roleID -}}
+			{{- $mentions = $mentions.Append (print "<@&" $roleID ">") -}}
+		{{- end -}}
 
 		{{- $userAvatar := .User.AvatarURL "128" -}}
 		{{- $title := "Staff Hiatus Record" -}}
