@@ -122,7 +122,8 @@ your YAGPDB prefix and your staff role's ID:
 It stores default settings, the staff role and that channel.
 
 The stored prefix defaults to `/`. If your YAGPDB prefix is something else, store it, because
-some commands (such as `ticket_clean`) read it:
+some commands (such as `ticket_clean`) read it. Do this while you hold the staff role, or `/db`
+writes to your own entries instead of the server's:
 
 ```
 /db set key:Global:Command Prefix value:-
