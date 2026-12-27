@@ -111,3 +111,100 @@ tests:
           embed_contains: '"name": "Topic"'
         - channel_id: 123456789012345678
           embed_contains: '"value": "General chat"'
+
+  # ===== the member must be able to post in the other channel themselves =====
+  # The default guild owner is the invoker (every permission), so these name another owner
+  # and give @everyone (the guild's id) View Channel and Send Messages: 1024 + 2048.
+  - name: "channel_link: a member who can see and post in the other channel links it"
+    template: "../../../commands/channels/channel_link.gohtml"
+    strict: true
+    context:
+      message_content: "<#900000000000000002>"
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 3072 }]
+    assertions:
+      sent_messages:
+        - { channel_id: 900000000000000002, content_equals: "Loading..." }
+      edited_messages:
+        - { channel_id: 900000000000000002, embed_contains: "A server member has linked from **#general** to here." }
+
+  - name: "channel_link: a member who can't send in the other channel is refused, nothing is posted there"
+    template: "../../../commands/channels/channel_link.gohtml"
+    strict: true
+    snapshot: true
+    command_map: { 1: "../../../commands/plumbing/embed_exec.gohtml" }
+    context:
+      message_content: "<#900000000000000002>"
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 3072 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - id: 900000000000000002
+            name: "announcements"
+            permission_overwrites:
+              - { id: 111222333444555666, deny: 2048 }
+    assertions:
+      sent_messages:
+        - { channel_id: 123456789012345678, embed_title: "Channel Link Failed",
+            embed_contains: "You can't send messages in <#900000000000000002>" }
+      edited_messages: []
+
+  - name: "channel_link: a channel the member can't see is treated like one that doesn't exist"
+    template: "../../../commands/channels/channel_link.gohtml"
+    strict: true
+    snapshot: true
+    command_map: { 1: "../../../commands/plumbing/embed_exec.gohtml" }
+    context:
+      message_content: "<#900000000000000002>"
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 3072 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - id: 900000000000000002
+            name: "staff-room"
+            permission_overwrites:
+              - { id: 111222333444555666, deny: 1024 }
+    assertions:
+      sent_messages:
+        - { channel_id: 123456789012345678, embed_title: "Channel Details" }
+      edited_messages: []
+
+  # a thread takes Send Messages in Threads (bit 38), read from its parent
+  - name: "channel_link: a thread needs Send Messages in Threads, not Send Messages"
+    template: "../../../commands/channels/channel_link.gohtml"
+    strict: true
+    command_map: { 1: "../../../commands/plumbing/embed_exec.gohtml" }
+    context:
+      message_content: "<#900000000000000003>"
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 3072 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - { id: 900000000000000002, name: "introduction" }
+          - { id: 900000000000000003, name: "a-thread", type: 11, parent_id: 900000000000000002 }
+    assertions:
+      sent_messages:
+        - { channel_id: 123456789012345678, embed_title: "Channel Link Failed" }
+      edited_messages: []
+
+  - name: "channel_link: a member with Send Messages in Threads links a thread"
+    template: "../../../commands/channels/channel_link.gohtml"
+    strict: true
+    context:
+      message_content: "<#900000000000000003>"
+      guild:
+        owner_id: 1
+        roles: [{ id: 111222333444555666, name: "@everyone", permissions: 274877907968 }]
+        channels:
+          - { id: 900000000000000001, name: "yagpdb" }
+          - { id: 900000000000000002, name: "introduction" }
+          - { id: 900000000000000003, name: "a-thread", type: 11, parent_id: 900000000000000002 }
+    assertions:
+      sent_messages:
+        - { channel_id: 900000000000000003, content_equals: "Loading..." }
+      edited_messages:
+        - { channel_id: 900000000000000003, embed_contains: "A server member has linked from **#general** to here." }

@@ -28,7 +28,33 @@
 
 {{ $thereChannel := getChannelOrThread $thereChannelID }}
 {{ $selfLinkCheck := ne $hereChannelID $thereChannelID }}
+{{/* the bot posts in the other channel in the member's name, so the member must be able to
+    post there too: View Channel (1024) and Send Messages (2048), or in a thread Send
+    Messages in Threads (bit 38). YAGPDB reads a thread's permissions from its parent. A
+    channel the member can't see is treated like one that doesn't exist */}}
+{{ $canPost := false }}
 {{ if and $thereChannel $selfLinkCheck }}
+    {{ $perms := getTargetPermissionsIn .User.ID $thereChannelID }}
+    {{ $sendBit := 2048 }}
+    {{ if $thereChannel.IsThread }}
+        {{ $sendBit = 274877906944 }}
+    {{ end }}
+    {{ $canPost = bitwiseAnd $perms $sendBit }}
+    {{ if not (bitwiseAnd $perms 1024) }}
+        {{ $thereChannel = "" }}
+    {{ end }}
+{{ end }}
+{{ if and $thereChannel $selfLinkCheck (not $canPost) }}
+    {{ execCC $embed_exec $yagpdbChannelID 0 (sdict
+        "ChannelID" $.Channel.ID
+        "Title" "Channel Link Failed"
+        "Description" (joinStr ""
+            "⚠️ You can't send messages in <#" $thereChannelID ">, so I won't post there for you."
+        )
+        "DeleteResponse" true
+        "DeleteDelay" $deleteResponseDelay
+    ) }}
+{{ else if and $thereChannel $selfLinkCheck }}
     {{ $thereMsgID := "" }}
     {{ try }}
         {{ $thereMsgID = sendMessageRetID $thereChannelID (complexMessage "content" "Loading...") }}
