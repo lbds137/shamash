@@ -36,7 +36,8 @@
   Slash option: `export.user user another member's own data (staff)`
 
   view = get, browse = keys, export = dump. Rows: staff default to the global row 0,
-  a picked `user` targets that member, everyone else their own row.
+  a picked `user` targets that member, everyone else their own row. Changing the global
+  row's Roles, Staff or Commands section takes Administrator.
 */ -}}
 
 {{ $globalDict := (dbGet 0 "Global").Value }}
@@ -64,6 +65,7 @@
 {{ $title := "" }}
 {{ $isSlash := false }}
 {{ $targeted := false }}
+{{ $adminOnly := false }}
 
 {{ $isExec := or .ExecData.UserID .ExecData.Operation .ExecData.Key .ExecData.Value .ExecData.Title }}
 
@@ -95,6 +97,14 @@
 			{{ $targeted = true }}
 		{{ end }}
 	{{ end }}
+	{{/* the server's Roles, Staff and Commands sections say who is staff, which roles a
+		hiatus hands back and which command an execCC reaches: changing them takes
+		Administrator (bit 8; the owner has every bit). Reading them stays staff's */}}
+	{{ if and (not $userID) (in (cslice "set" "add" "remove" "delete") $operation) }}
+		{{ if in (cslice "roles" "staff" "commands") (lower (index (split $key ":") 0)) }}
+			{{ $adminOnly = not (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8) }}
+		{{ end }}
+	{{ end }}
 {{ end }}
 
 {{ $isKeys := eq "keys" $operation }}
@@ -115,7 +125,7 @@
 {{ if and $isDump (not $key) }}
 	{{ $key = "all" }}
 {{ end }}
-{{ if and $operationCheck $key $valueCheck }}
+{{ if and $operationCheck $key $valueCheck (not $adminOnly) }}
 	{{/* the engine is retired/db.gohtml's (comments there) but set's input rules; every
 		.Set/.Del is a `$_ :=`, so yagmin can drop the whitespace around it */}}
 	{{ $existingValue := "" }}
@@ -386,6 +396,9 @@
 		{{ $resultText = "You must provide a key!" }}
 	{{ else if not $valueCheck }}
 		{{ $resultText = "You must provide a value!" }}
+	{{ else }}
+		{{ $resultText = "Only an Administrator can change the Roles, Staff and Commands sections." }}
+		{{ $value = "" }}
 	{{ end }}
 {{ end }}
 

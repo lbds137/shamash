@@ -90,6 +90,10 @@ Flow, every branch:
 1. Staff gate FIRST: `hasRoleID $staffRoleID` (Roles dict "Staff", the db_slash
    idiom). Refusal: one ephemeral `sendResponse` — "⚠️ Staff only." A slash CC
    cannot be hidden from non-staff in Discord's picker; the gate is the tool.
+   The Roles, Staff and Commands sections take Administrator on top (they say who is
+   staff, which roles `/unhiatus` gives back and which command an `execCC` reaches):
+   the spawner, the modal writer and the delete confirm each refuse a staff member
+   without it, as `/db` does for the same sections.
 2. Bare-run guard (`make test-templates` smoke): `{{if .IsSlashCommand}} …
    {{else}}` prints `Use /edit as a slash command: rule · entry · delete`.
 

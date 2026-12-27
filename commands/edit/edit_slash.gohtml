@@ -27,8 +27,27 @@
 {{ if .IsSlashCommand }}
 	{{ $rolesDict := (dbGet 0 "Roles").Value }}
 	{{ $staffRoleID := toInt ($rolesDict.Get "Staff") }}
+	{{/* entry and delete_entry name a section; the stored keys keep category/key. Roles, Staff
+		and Commands say who is staff, which roles a hiatus hands back and which command an
+		execCC reaches: those three take Administrator (bit 8; the owner has every bit).
+		edit_modal and edit_confirm check again, for the section the form or the record names */}}
+	{{ $categoryArg := toString (or .Options.section "") }}
+	{{ $category := title $categoryArg }}
+	{{ $adminOnly := false }}
+	{{ if in (cslice "roles" "staff" "commands") (lower $category) }}
+		{{ $adminOnly = not (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8) }}
+	{{ end }}
+	{{/* the refusals quote the section in a 2000-character message: show a cut copy */}}
+	{{ $catShown := $category }}
+	{{ if gt (len (toRune $catShown)) 500 }}
+		{{ $catShown = joinStr "" (slice (split $catShown "") 0 499) "…" }}
+	{{ end }}
 	{{ if not (hasRoleID $staffRoleID) }}
 		{{ sendResponse nil (complexMessage "content" "⚠️ Staff only." "ephemeral" true) }}
+	{{ else if $adminOnly }}
+		{{ sendResponse nil (complexMessage "content"
+			"⚠️ Only an Administrator can change the Roles, Staff and Commands sections."
+			"ephemeral" true) }}
 	{{ else if eq .SubCommand "rule" }}
 		{{ $n := toInt (or .Options.rule 0) }}
 		{{ if or (lt $n 1) (gt $n 9999) }}
@@ -71,8 +90,7 @@
 			) }}
 		{{ end }}
 	{{ else if eq .SubCommand "entry" }}
-		{{/* the options are section/name; the modal ids and the stored keys keep category/key */}}
-		{{ $categoryArg := toString (or .Options.section "") }}
+		{{/* the options are section/name; the modal ids keep category/key */}}
 		{{ $keyArg := toString (or .Options.name "") }}
 		{{/* "or" returns the option's own value: a bool when given, false when absent */}}
 		{{ $create := or .Options.create false }}
@@ -97,13 +115,7 @@
 		{{ if and $keyArg (le (len (toRune $keyArg)) 4000) }}
 			{{ $keyField.Set "value" $keyArg }}
 		{{ end }}
-		{{ $category := title $categoryArg }}
 		{{ $categoryEntry := dbGet 0 $category }}
-		{{/* the refusals quote it in a 2000-character message: show a cut copy */}}
-		{{ $catShown := $category }}
-		{{ if gt (len (toRune $catShown)) 500 }}
-			{{ $catShown = joinStr "" (slice (split $catShown "") 0 499) "…" }}
-		{{ end }}
 		{{ $refused := "" }}
 		{{ if $categoryArg }}
 			{{ if and $create (reFind "(?i)\\A\\s*new:" $categoryArg) }}
@@ -204,98 +216,75 @@
 				) }}
 			{{ end }}
 		{{ end }}
-	{{ else if eq .SubCommand "delete_rule" }}
-		{{ $n := toInt (or .Options.rule 0) }}
-		{{/* no upper bound here: deleting an existing out-of-range rule is the repair path */}}
-		{{ if lt $n 1 }}
-			{{ sendResponse nil (complexMessage
-				"content" "⚠️ Rule numbers start at 1." "ephemeral" true) }}
-		{{ else }}
-			{{ $key := joinStr "" "Rule #" $n }}
-			{{ $rulesDict := or (dbGet 0 "Rules").Value sdict }}
-			{{ if not ($rulesDict.HasKey $key) }}
-				{{ sendResponse nil (complexMessage
-					"content" (print "⚠️ There is no rule #" $n " to delete.") "ephemeral" true) }}
-			{{ else }}
-				{{ $old := $rulesDict.Get $key }}
-				{{ $description := "" }}
-				{{ if eq "string" (printf "%T" $old) }}
-					{{ if gt (len (toRune $old)) 4096 }}
-						{{ $kept := slice (split $old "") 0 4095 }}
-						{{ $old = joinStr "" $kept "…" }}
-					{{ end }}
-					{{ $description = $old }}
-				{{ else }}
-					{{/* cut the json first, then fence: fencing after a truncation drops
-						the closing fence and breaks the embed's markdown */}}
-					{{ $oldJSON := json $old true }}
-					{{ $oldJSONMax := sub 4096 8 }}
-					{{ if gt (len (toRune $oldJSON)) $oldJSONMax }}
-						{{ $kept := slice (split $oldJSON "") 0 (sub $oldJSONMax 1) }}
-						{{ $oldJSON = joinStr "" $kept "…" }}
-					{{ end }}
-					{{ $description = joinStr "" "```\n" $oldJSON "\n```" }}
-				{{ end }}
-				{{ $uid := .Member.User.ID }}
-				{{ $stamp := currentTime.Unix }}
-				{{ dbSet $uid "Edit Pending" (sdict "kind" "rule" "rule" $n "stamp" $stamp) }}
-				{{ $embedColor := toInt ((dbGet 0 "Global").Value.Get "Embed Color") }}
-				{{ $row := cslice
-					(cbutton "label" (joinStr "" "Delete rule " $n) "style" "danger"
-						"custom_id" (print "editdel:" $uid ":" $stamp ":go"))
-					(cbutton "label" "Dismiss" "style" "secondary"
-						"custom_id" (print "editdel:" $uid ":" $stamp ":no"))
-				}}
-				{{ sendResponse nil (complexMessage "ephemeral" true
-					"embed" (cembed "title" (joinStr "" "Delete rule #" $n "?")
-						"color" $embedColor "description" $description)
-					"components" (cslice $row)) }}
-			{{ end }}
-		{{ end }}
-	{{ else if eq .SubCommand "delete_entry" }}
-		{{ $categoryArg := toString (or .Options.section "") }}
-		{{ $keyArg := toString (or .Options.name "") }}
-		{{ $category := title $categoryArg }}
-		{{/* the refusals quote them in a 2000-character message: show cut copies */}}
-		{{ $catShown := $category }}
-		{{ if gt (len (toRune $catShown)) 500 }}
-			{{ $catShown = joinStr "" (slice (split $catShown "") 0 499) "…" }}
-		{{ end }}
+	{{ else if in (cslice "delete_rule" "delete_entry") .SubCommand }}
+		{{/* both deletes end in one confirm: each sets a refusal, or the stored value, the
+			record edit_confirm reads, the Delete button's label and the title's subject */}}
 		{{ $refused := "" }}
-		{{ $categoryEntry := dbGet 0 $category }}
-		{{ if not $categoryEntry }}
-			{{ $refused = joinStr "" "⚠️ There is no section called `" $catShown "`. Check the spelling." }}
-		{{ end }}
-		{{ $categoryDict := sdict }}
-		{{ if and (not $refused) $categoryEntry }}
-			{{ $categoryValue := $categoryEntry.Value }}
-			{{ if eq "map[string]interface {}" (printf "%T" $categoryValue) }}
-				{{ $categoryDict = sdict $categoryValue }}
-			{{ else if eq "map" (kindOf $categoryValue true) }}
-				{{ $categoryDict = $categoryValue }}
+		{{ $old := "" }}
+		{{ $record := sdict }}
+		{{ $button := "Delete entry" }}
+		{{ $label := "" }}
+		{{ if eq .SubCommand "delete_rule" }}
+			{{ $n := toInt (or .Options.rule 0) }}
+			{{/* no upper bound here: deleting an existing out-of-range rule is the repair path */}}
+			{{ if lt $n 1 }}
+				{{ $refused = "⚠️ Rule numbers start at 1." }}
 			{{ else }}
-				{{ $refused = joinStr "" "⚠️ `" $catShown "` can't be edited by name: "
-					"it holds a single value or a list. An admin can change it with /db." }}
-			{{ end }}
-		{{ end }}
-		{{ $key := $keyArg }}
-		{{ if not $refused }}
-			{{ if ne $category "Commands" }}
-				{{ $key = title $keyArg }}
-			{{ end }}
-			{{ if not ($categoryDict.HasKey $key) }}
-				{{ $keyShown := $key }}
-				{{ if gt (len (toRune $keyShown)) 500 }}
-					{{ $keyShown = joinStr "" (slice (split $keyShown "") 0 499) "…" }}
+				{{ $key := joinStr "" "Rule #" $n }}
+				{{ $rulesDict := or (dbGet 0 "Rules").Value sdict }}
+				{{ if not ($rulesDict.HasKey $key) }}
+					{{ $refused = print "⚠️ There is no rule #" $n " to delete." }}
+				{{ else }}
+					{{ $old = $rulesDict.Get $key }}
+					{{ $record = sdict "kind" "rule" "rule" $n }}
+					{{ $button = joinStr "" "Delete rule " $n }}
+					{{ $label = joinStr "" "rule #" $n }}
 				{{ end }}
-				{{ $refused = joinStr "" "⚠️ There is no entry called `" $keyShown "` in `" $catShown
-					"`." }}
+			{{ end }}
+		{{ else }}
+			{{ $keyArg := toString (or .Options.name "") }}
+			{{ $categoryEntry := dbGet 0 $category }}
+			{{ if not $categoryEntry }}
+				{{ $refused = joinStr "" "⚠️ There is no section called `" $catShown "`. Check the spelling." }}
+			{{ end }}
+			{{ $categoryDict := sdict }}
+			{{ if and (not $refused) $categoryEntry }}
+				{{ $categoryValue := $categoryEntry.Value }}
+				{{ if eq "map[string]interface {}" (printf "%T" $categoryValue) }}
+					{{ $categoryDict = sdict $categoryValue }}
+				{{ else if eq "map" (kindOf $categoryValue true) }}
+					{{ $categoryDict = $categoryValue }}
+				{{ else }}
+					{{ $refused = joinStr "" "⚠️ `" $catShown "` can't be edited by name: "
+						"it holds a single value or a list. An admin can change it with /db." }}
+				{{ end }}
+			{{ end }}
+			{{ if not $refused }}
+				{{ $key := $keyArg }}
+				{{ if ne $category "Commands" }}
+					{{ $key = title $keyArg }}
+				{{ end }}
+				{{ if not ($categoryDict.HasKey $key) }}
+					{{ $keyShown := $key }}
+					{{ if gt (len (toRune $keyShown)) 500 }}
+						{{ $keyShown = joinStr "" (slice (split $keyShown "") 0 499) "…" }}
+					{{ end }}
+					{{ $refused = joinStr "" "⚠️ There is no entry called `" $keyShown "` in `" $catShown
+						"`." }}
+				{{ else }}
+					{{ $old = $categoryDict.Get $key }}
+					{{ $record = sdict "kind" "entry" "category" $category "key" $key }}
+					{{/* the title holds 256: "Delete " and "?" take 8 of them */}}
+					{{ $label = joinStr " › " $category $key }}
+					{{ if gt (len (toRune $label)) 248 }}
+						{{ $label = joinStr "" (slice (split $label "") 0 247) "…" }}
+					{{ end }}
+				{{ end }}
 			{{ end }}
 		{{ end }}
 		{{ if $refused }}
 			{{ sendResponse nil (complexMessage "content" $refused "ephemeral" true) }}
 		{{ else }}
-			{{ $old := $categoryDict.Get $key }}
 			{{ $description := "" }}
 			{{ if eq "string" (printf "%T" $old) }}
 				{{ if gt (len (toRune $old)) 4096 }}
@@ -316,20 +305,15 @@
 			{{ end }}
 			{{ $uid := .Member.User.ID }}
 			{{ $stamp := currentTime.Unix }}
-			{{ dbSet $uid "Edit Pending"
-				(sdict "kind" "entry" "category" $category "key" $key "stamp" $stamp) }}
+			{{ $record.Set "stamp" $stamp }}
+			{{ dbSet $uid "Edit Pending" $record }}
 			{{ $embedColor := toInt ((dbGet 0 "Global").Value.Get "Embed Color") }}
 			{{ $row := cslice
-				(cbutton "label" "Delete entry" "style" "danger"
+				(cbutton "label" $button "style" "danger"
 					"custom_id" (print "editdel:" $uid ":" $stamp ":go"))
 				(cbutton "label" "Dismiss" "style" "secondary"
 					"custom_id" (print "editdel:" $uid ":" $stamp ":no"))
 			}}
-			{{/* the title holds 256: "Delete " and "?" take 8 of them */}}
-			{{ $label := joinStr " › " $category $key }}
-			{{ if gt (len (toRune $label)) 248 }}
-				{{ $label = joinStr "" (slice (split $label "") 0 247) "…" }}
-			{{ end }}
 			{{ sendResponse nil (complexMessage "ephemeral" true
 				"embed" (cembed "title" (joinStr "" "Delete " $label "?")
 					"color" $embedColor "description" $description)

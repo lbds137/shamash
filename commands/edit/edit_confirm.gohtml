@@ -85,6 +85,13 @@
 			{{ else }}
 				{{ $category := $record.Get "category" }}
 				{{ $key := $record.Get "key" }}
+				{{/* Roles, Staff and Commands take Administrator (bit 8; the owner has every bit),
+					as in edit_slash. Checked again on the section the record names, the one the
+					delete below uses, at the moment of the click */}}
+				{{ $adminOnly := false }}
+				{{ if in (cslice "roles" "staff" "commands") (lower (toString $category)) }}
+					{{ $adminOnly = not (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8) }}
+				{{ end }}
 				{{ $categoryEntry := dbGet 0 $category }}
 				{{ $categoryDict := sdict }}
 				{{ if $categoryEntry }}
@@ -95,7 +102,11 @@
 						{{ $categoryDict = $categoryValue }}
 					{{ end }}
 				{{ end }}
-				{{ if not ($categoryDict.HasKey $key) }}
+				{{ if $adminOnly }}
+					{{ dbDel $uid "Edit Pending" }}
+					{{ updateMessage (complexMessage "content"
+						"⚠️ Only an Administrator can change the Roles, Staff and Commands sections.") }}
+				{{ else if not ($categoryDict.HasKey $key) }}
 					{{/* the message holds 2000: show a cut copy of the key */}}
 					{{ $keyShown := $key }}
 					{{ if gt (len (toRune $keyShown)) 1500 }}
