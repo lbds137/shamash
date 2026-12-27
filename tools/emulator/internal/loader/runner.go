@@ -614,6 +614,23 @@ func (r *Runner) checkDatabase(db *state.MockDB, checks []DBCheck) []string {
 			continue
 		}
 
+		if check.ExpiresIn != nil {
+			got := "never expires"
+			if !row.ExpiresAt.IsZero() {
+				got = fmt.Sprintf("expires %d seconds after its last write",
+					int(row.ExpiresAt.Sub(row.UpdatedAt)/time.Second))
+			}
+			want := "never expires"
+			if *check.ExpiresIn != 0 {
+				want = fmt.Sprintf("expires %d seconds after its last write", *check.ExpiresIn)
+			}
+			if got != want {
+				failures = append(failures,
+					fmt.Sprintf("db entry [user=%d, key=%s] %s; expected an entry that %s",
+						check.UserID, check.Key, got, want))
+			}
+		}
+
 		// the entry is only read when err is nil
 		entry, err := customcommands.ToLightDBEntry(row)
 		if err != nil {

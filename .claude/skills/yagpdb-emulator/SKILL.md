@@ -135,7 +135,9 @@ Flags go before the file. `run` and `test` take `-strict` and `-schema <file>`.
                                       # with any other expected: field or with assertions:, since the
                                       # template never runs
   assertions:
-    db_checks: [{ user_id: 0, key: "K", value_equals: 1 }]   # or value_contains, not_exists
+    db_checks: [{ user_id: 0, key: "K", value_equals: 1 }]   # or value_contains, not_exists;
+                                      # expires_in: 3600 = dbSetExpire's ttl in seconds (0 = the
+                                      # entry never expires)
     sent_messages: [{ channel_id: 9, embed_title: "Title" }]  # or embed_contains: "`441`";
                                       # both match any of the message's embeds, not just the first
                                       # channel_id unset or 0 = any channel; dm: true = a DM's

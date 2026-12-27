@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -365,6 +366,44 @@ func TestDBValueContainsReadsStringsAndNestedDicts(t *testing.T) {
 	tc.applyDefaults()
 	if res := NewRunner(RunnerConfig{}).RunTest(tc); res.Error != nil || len(res.Failures) != 0 {
 		t.Errorf("got %v, %q", res.Error, res.Failures)
+	}
+}
+
+// expires_in is dbSetExpire's ttl, 0 an entry that never expires; a mismatch names both
+func TestDBExpiresInReadsTheStoredExpiry(t *testing.T) {
+	ttl, never, wrong := 3600, 0, 60
+	cases := []struct {
+		name  string
+		check DBCheck
+		want  string
+	}{
+		{"the ttl", DBCheck{Key: "timed", ExpiresIn: &ttl}, ""},
+		{"no expiry", DBCheck{Key: "kept", ExpiresIn: &never}, ""},
+		{"another ttl", DBCheck{Key: "timed", ExpiresIn: &wrong},
+			"db entry [user=0, key=timed] expires 3600 seconds after its last write; " +
+				"expected an entry that expires 60 seconds after its last write"},
+		{"a ttl on an entry without one", DBCheck{Key: "kept", ExpiresIn: &ttl},
+			"db entry [user=0, key=kept] never expires; " +
+				"expected an entry that expires 3600 seconds after its last write"},
+		{"no expiry on a timed entry", DBCheck{Key: "timed", ExpiresIn: &never},
+			"db entry [user=0, key=timed] expires 3600 seconds after its last write; " +
+				"expected an entry that never expires"},
+	}
+	for _, c := range cases {
+		tc := &TestCase{
+			Name:           c.name,
+			TemplateSource: `{{dbSetExpire 0 "timed" 1 3600}}{{dbSet 0 "kept" 1}}`,
+			Assertions:     Assertions{DBChecks: []DBCheck{c.check}},
+		}
+		tc.applyDefaults()
+		res := NewRunner(RunnerConfig{}).RunTest(tc)
+		var want []string
+		if c.want != "" {
+			want = []string{c.want}
+		}
+		if res.Error != nil || !slices.Equal(res.Failures, want) {
+			t.Errorf("%s: got error %v, failures %q; want %q", c.name, res.Error, res.Failures, want)
+		}
 	}
 }
 
