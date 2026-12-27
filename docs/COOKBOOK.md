@@ -33,6 +33,13 @@ free server's limits.
 (`.User.ID`, or the target of a command) gives every member their own entry under the
 same key, which is how the economy, warnings and XP recipes store data.
 
+**Member entries next to `/db`.** This repository's [`/db`](../commands/db/db_slash.gohtml)
+lets every member set and delete the entries stored under their own ID. On a server that
+runs it, a member can delete their own warning count or daily cooldown, or set their own
+balance or XP. Install these recipes beside `/db` only if that is fine for your server;
+otherwise keep such data where members can't write, for example under user ID `0` with the
+member's ID in the key.
+
 **Counters.** `dbIncr` adds to a number and returns the new total in one call, and it
 starts from 0 when the entry doesn't exist. Prefer it to a `dbGet` + `dbSet` pair.
 
