@@ -123,6 +123,14 @@
 		{{ $execData.Set "StaffRole" $staffRoleID }}
 	{{ end }}
 
+	{{/* staff only, whatever the panel's group allows: the Staff role, or Administrator (bit 8;
+		the owner has every bit), who has to get in before a staff role is stored. The handlers
+		take ExecData.Staff as this check having passed */}}
+	{{ $staffRole := toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff") }}
+	{{ if not (or (hasRoleID $staffRole) (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+		{{ $refusal = "⚠️ Staff only." }}
+	{{ end }}
+
 	{{/* every response here is in a silent try: past Discord's 3-second window it fails
 		(10062 Unknown interaction), and a run that errors posts the error publicly */}}
 	{{ if $refusal }}

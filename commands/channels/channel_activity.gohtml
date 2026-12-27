@@ -25,6 +25,15 @@
     {{- $staff = true -}}
   {{- end -}}
 {{- end -}}
+{{/* staff only on the text path too, whatever the panel's group allows: the Staff role, or
+  Administrator (bit 8; the owner has every bit). /staff checks before it sets ExecData.Staff */}}
+{{ if not $staff }}
+  {{ if not (or (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))
+    (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+    ⚠️ Staff only.
+    {{ return }}
+  {{ end }}
+{{ end }}
 
 {{/* on that path an id that isn't in the Commands dict could only refuse: refuse before
   the cleanup below deletes anything, replacing the router's ack */}}
@@ -55,11 +64,14 @@
   forever and eats the 200-entry window, so clean it up here, once per run rather than on
   every click: at most 6 dbDel calls (free tier: 10 db_interactions - 2 dbGet -
   2 dbBottomEntries = 6; dbDel counts one db_interactions call each, like
-  dbGet/dbBottomEntries, vendor customcommands/tmplextensions.go's tmplDBDel). A channel
-  that exists but is merely ineligible (excluded, voice, ...) is left alone: it may become
-  eligible later. */}}
+  dbGet/dbBottomEntries, vendor customcommands/tmplextensions.go's tmplDBDel), and 5 on the
+  text path, whose staff check is a third dbGet. A channel that exists but is merely
+  ineligible (excluded, voice, ...) is left alone: it may become eligible later. */}}
 {{ $deletedCount := 0 }}
 {{ $maxDeletes := 6 }}
+{{ if not $staff }}
+  {{ $maxDeletes = 5 }}
+{{ end }}
 {{- range $entry := $all -}}
   {{- if not ($allChannelIDs.Get $entry.UserID) -}}
     {{- if lt $deletedCount $maxDeletes -}}

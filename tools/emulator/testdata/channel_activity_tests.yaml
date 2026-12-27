@@ -1126,7 +1126,8 @@ tests:
           embed_contains: '151 channels: 0 active · 0 quiet · 150 stale · 1 never seen\nActive: a message in the last 7 days · Quiet: 7-29 days · Stale: 30+ days · Never seen: no message since tracking began on <t:1767225600:D>\n\n**Stale**, oldest first — page 1 of 10'
           components_contains: "\"label\": \"Never seen (1)\",\n      \"style\": 2,\n      \"disabled\": false"
 
-  - name: "channel_activity: deleted-channel cleanup deletes exactly 6 of 8 stale entries, oldest first"
+  # (the text path: its staff check is one more database read, so one delete fewer than /staff)
+  - name: "channel_activity: deleted-channel cleanup deletes exactly 5 of 8 stale entries on the text path, oldest first"
     template: "../../../commands/channels/channel_activity.gohtml"
     context:
       guild:
@@ -1149,7 +1150,7 @@ tests:
         - { user_id: 800000003, key: "Last Active", not_exists: true }
         - { user_id: 800000004, key: "Last Active", not_exists: true }
         - { user_id: 800000005, key: "Last Active", not_exists: true }
-        - { user_id: 800000006, key: "Last Active", not_exists: true }
+        - { user_id: 800000006, key: "Last Active", value_equals: 600 }
         - { user_id: 800000007, key: "Last Active", value_equals: 700 }
         - { user_id: 800000008, key: "Last Active", value_equals: 800 }
         - { user_id: 800000100, key: "Last Active", value_equals: 5000 }
@@ -1382,3 +1383,79 @@ tests:
           content_equals: "60 channels: 0 active · 0 quiet · 0 stale · 60 never seen — CSV truncated at 49 rows (11 left out: 100,000-character file cap)"
       interaction_responses:
         - { kind: message, ephemeral: true }
+
+  # ---- staff only: the Staff role or Administrator
+  # (the tests above run as the guild owner, the emulator's default; owner_id: 1 makes the
+  # invoker an ordinary member)
+  - name: "channel_activity: a member without the Staff role is refused on the text path, nothing is deleted or posted"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "555000000000000001" } }
+      - { user_id: 999999, key: "Last Active", value: 1000 } # deleted channel
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      db_checks:
+        - { user_id: 999999, key: "Last Active", value_equals: 1000 }
+      sent_messages: []
+      deletions: []
+
+  - name: "channel_activity: the Staff role runs the text path without Administrator"
+    template: "../../../commands/channels/channel_activity.gohtml"
+    context:
+      user: { roles: [555000000000000001] }
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "555000000000000001" } }
+      - { user_id: 999999, key: "Last Active", value: 1000 } # deleted channel
+    assertions:
+      db_checks:
+        - { user_id: 999999, key: "Last Active", not_exists: true }
+      sent_messages:
+        - { embed_title: "Channel activity" }
+
+  - name: "channel_activity_pager: a click by a member without the Staff role is refused, the panel stays as it is"
+    template: "../../../commands/channels/channel_activity_pager.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+      guild: { owner_id: 1 }
+      messages: [{ id: 7, channel_id: 99, author_id: 1234567890, embeds: [{ title: "Channel activity" }] }]
+      interaction: { type: component, custom_id: "ca:stale:1", message_id: 7 }
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "555000000000000001" } }
+      - { user_id: 11, key: "Last Active", value: 2000 }
+    assertions:
+      edited_messages: []
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "channel_activity_pager: the CSV button is refused for a member without the Staff role"
+    template: "../../../commands/channels/channel_activity_pager.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+      guild: { owner_id: 1 }
+      messages: [{ id: 7, channel_id: 99, author_id: 1234567890, embeds: [{ title: "Channel activity" }] }]
+      interaction: { type: component, custom_id: "ca:csv", message_id: 7 }
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "555000000000000001" } }
+      - { user_id: 11, key: "Last Active", value: 2000 }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "channel_activity_pager: a click by the Staff role still turns the page"
+    template: "../../../commands/channels/channel_activity_pager.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+      user: { roles: [555000000000000001] }
+      guild: { owner_id: 1 }
+      messages: [{ id: 7, channel_id: 99, author_id: 1234567890, embeds: [{ title: "Channel activity" }] }]
+      interaction: { type: component, custom_id: "ca:stale:1", message_id: 7 }
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "555000000000000001" } }
+      - { user_id: 11, key: "Last Active", value: 2000 }
+    assertions:
+      interaction_responses:
+        - { kind: update, embed_contains: '**Stale**, oldest first — page 1 of 1\n<#11> — <t:2000:R>' }

@@ -18,6 +18,15 @@
         {{- $staff = true -}}
     {{- end -}}
 {{- end -}}
+{{/* staff only on the text path too, whatever the panel's group allows: the Staff role, or
+  Administrator (bit 8; the owner has every bit). /staff checks before it sets ExecData.Staff */}}
+{{ if not $staff }}
+    {{ if not (or (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))
+        (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+        ⚠️ Staff only.
+        {{ return }}
+    {{ end }}
+{{ end }}
 {{ $action := "" }}
 {{ $param := "" }}
 {{ if $staff }}

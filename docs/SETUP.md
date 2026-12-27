@@ -50,8 +50,8 @@ In YAGPDB's control panel, create two custom command groups:
 - `Staff Utility`: restrict it to your staff roles
 
 Do the restriction first, and give yourself the staff role, or the group may shut you out too.
-Several staff commands do not check permissions themselves, so the
-group is what stops other members from running them.
+Staff commands that act on the server also check the caller themselves (the Staff role
+set with `/setup`, or Administrator), so the group is a second layer: keep both.
 
 ## 2. Add the commands
 

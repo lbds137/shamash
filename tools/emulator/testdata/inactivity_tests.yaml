@@ -336,3 +336,28 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⚠️ Only staff can prune members." }
       edited_messages: []
+
+  # ---- staff only on the text path: the Staff role or Administrator
+  # (the tests above run as the guild owner, the emulator's default; owner_id: 1 makes the
+  # invoker an ordinary member)
+  - name: "inactivity: a member without the Staff role is refused, nothing is written or posted"
+    template: "../../../commands/members/inactivity.gohtml"
+    context:
+      user: { id: 800000000000000001, username: "Member", roles: [555555555555555555] }
+      guild: { owner_id: 1 }
+      message_content: "-inactivity date 2026-12-01"
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", value_equals: { Previous Date: "2026-09-01", Next Date: "2026-10-01", Message Threshold: 0, Minute Threshold: 100 } }
+      sent_messages: []
+
+  - name: "inactivity: the Staff role sets the date without Administrator"
+    template: "../../../commands/members/inactivity.gohtml"
+    context:
+      guild: { owner_id: 1 }
+      message_content: "-inactivity date 2026-12-01"
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", value_contains: "\"Next Date\":\"2026-12-01\"" }

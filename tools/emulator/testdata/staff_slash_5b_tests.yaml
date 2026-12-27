@@ -608,3 +608,38 @@ tests:
       interaction_responses:
         - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
         - { kind: edit, ephemeral: true, content_contains: "No rules configured" }
+
+  # the /staff path keeps the full cleanup budget: the router made the staff check, so
+  # channel_activity reads the database once less than on its text path
+  - name: "staff_slash activity: the deleted-channel cleanup deletes 6 of 8 stale entries, oldest first"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      clock: 2026-01-01T00:00:00Z
+      interaction: { type: slash, subcommand: activity }
+    setup_db:
+      - { user_id: 800000001, key: "Last Active", value: 100 }
+      - { user_id: 800000002, key: "Last Active", value: 200 }
+      - { user_id: 800000003, key: "Last Active", value: 300 }
+      - { user_id: 800000004, key: "Last Active", value: 400 }
+      - { user_id: 800000005, key: "Last Active", value: 500 }
+      - { user_id: 800000006, key: "Last Active", value: 600 }
+      - { user_id: 800000007, key: "Last Active", value: 700 }
+      - { user_id: 800000008, key: "Last Active", value: 800 }
+    assertions:
+      db_checks:
+        - { user_id: 800000001, key: "Last Active", not_exists: true }
+        - { user_id: 800000006, key: "Last Active", not_exists: true }
+        - { user_id: 800000007, key: "Last Active", value_equals: 700 }
+        - { user_id: 800000008, key: "Last Active", value_equals: 800 }
+
+  # ---- the router's staff check holds for these subcommands too
+  - name: "staff_slash inactivity_announce: a member without the Staff role is refused, the handler never runs"
+    template: "../../../commands/members/staff_slash.gohtml"
+    snapshot: true
+    context:
+      user: { id: 800000000000000001, username: "Member", roles: [555555555555555555] }
+      guild: { owner_id: 1 }
+      interaction: { type: slash, subcommand: inactivity_announce, options: { which: "remind" } }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }

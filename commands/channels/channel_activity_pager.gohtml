@@ -16,6 +16,17 @@
   Defer mode stays None: under Update Message Response an updateMessage is refused
   (Discord 40060) and the CSV reply would have to fill the deferral instead. */ -}}
 
+{{/* a click is staff only, whatever the panel's group allows: the Staff role, or
+  Administrator (bit 8; the owner has every bit). The panel is a public message, and its CSV
+  lists every channel. An execCC (ExecData) comes from channel_activity, past its own check */}}
+{{ if and .Interaction (not .ExecData) }}
+  {{ if not (or (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))
+    (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+    {{ sendResponse nil (complexMessage "content" "⚠️ Staff only." "ephemeral" true) }}
+    {{ return }}
+  {{ end }}
+{{ end }}
+
 {{ $globalDict := (dbGet 0 "Global").Value }}
 {{ $embedColor := toInt ($globalDict.Get "Embed Color") }}
 

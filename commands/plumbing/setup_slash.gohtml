@@ -20,7 +20,9 @@
   no options the section is shown as it is, with no write; `view` shows both sections.
   Values are stored as strings, as bootstrap writes them.
 
-  Unsetting a key is /edit's job: a picker can't send "none".
+  Unsetting a key is /edit delete_entry's job (a picker can't send "none"); in the Roles
+  section that takes Administrator. Anyone without the Staff role or Administrator is
+  refused on every subcommand.
 
   Slash subcommand: `view show the configured roles and channels`
   Slash subcommand: `roles set the configured roles`
@@ -73,8 +75,14 @@
 		CalculateBasePermissions) may repoint Roles Staff, which the staff checks read */}}
 	{{ $isAdmin := bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8 }}
 
-	{{/* validate every given option before anything is written */}}
+	{{/* staff only, whatever the panel's group allows: the Staff role, or Administrator, who
+		has to get in before a staff role is stored. The refusal covers `view` too */}}
 	{{ $refusal := "" }}
+	{{ if not (or $isAdmin (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))) }}
+		{{ $refusal = "⚠️ Staff only." }}
+	{{ end }}
+
+	{{/* validate every given option before anything is written */}}
 	{{ if $writes }}
 		{{ range $layout.Get (index $sections 0) }}
 			{{ $given := $opts.Get .opt }}

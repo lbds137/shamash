@@ -36,8 +36,9 @@ save, first-time setup stops part way, and YAGPDB allows 10 slash commands where
 ## Commands
 
 Each file's header, at its top, gives its trigger, its panel group and, for slash commands,
-its options. **Staff** marks the `Staff Utility` group. Several staff commands do not check
-permissions themselves, so restricting that group to your staff roles is what protects them.
+its options. **Staff** marks the `Staff Utility` group. Staff commands that act on the server also
+check the caller themselves (the Staff role, or Administrator); restrict the group to your staff
+roles anyway, as a second layer.
 
 Text commands use your server's YAGPDB prefix, written `-` below.
 

@@ -68,3 +68,33 @@ tests:
       execs: []
       sent_messages:
         - { embed_title: "Missing User IDs", embed_contains: "at least one user ID" }
+
+  # ---- staff only on the text path: the Staff role or Administrator
+  # (the tests above run as the guild owner, the emulator's default; owner_id: 1 makes the
+  # invoker an ordinary member)
+  - name: "batch_delrep: a member without the Staff role is refused, no delrep runs"
+    template: "../../../commands/members/batch_delrep.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "111111111111111111" } }
+    context:
+      guild: { owner_id: 1 }
+      message_content: "-batch_delrep 100000000000000001"
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      execs: []
+      sent_messages: []
+
+  - name: "batch_delrep: the Staff role runs it without Administrator"
+    template: "../../../commands/members/batch_delrep.gohtml"
+    setup_db:
+      - { user_id: 0, key: "Roles", value: { Staff: "111111111111111111" } }
+    context:
+      user: { id: 500000000000000001, roles: [111111111111111111] }
+      guild: { owner_id: 1 }
+      message_content: "-batch_delrep 100000000000000001"
+      exec_responses:
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+    assertions:
+      execs:
+        - { line: 'delrep "100000000000000001"' }
