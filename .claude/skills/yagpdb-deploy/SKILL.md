@@ -161,6 +161,8 @@ for its `Commands`-dict key. Only once that comes up empty is it safe to retire 
 ## Out of scope for this script (stay manual)
 
 - Deleting a command in the panel (permanent): list it for Lila instead of acting on it.
+- A `deleted (remove from YAGPDB)` line from `make changed-since-deploy` means the repo no
+  longer has the file. It is not approval to delete the live command: list it for Lila.
 - Anything the header doesn't express: channels, roles, case sensitivity, show
   errors, context channels, and an option's min/max, length limits and channel types.
 

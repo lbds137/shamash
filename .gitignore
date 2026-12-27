@@ -19,3 +19,7 @@ vendor/yagpdb/
 
 # Node (backlog.md CLI)
 node_modules/
+
+# Your own server's command numbers and generated config_sync (docs/SETUP.md)
+*.local.json
+*.local.gohtml
