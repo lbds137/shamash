@@ -290,6 +290,25 @@ tests:
         - { channel_id: 123456789012345678, embed_title: "Message Link", content_equals: "" }
       deletions: []
 
+  # a forum post's first message has its thread's ID, so the link ends in the same ID twice
+  - name: "message_link: a message whose ID is its channel's still links the channel"
+    template: "../../../commands/plumbing/message_link.gohtml"
+    context:
+      message_content: "https://discord.com/channels/111222333444555666/900000000000000002/900000000000000002"
+      exec_data:
+        Message:
+          Content: "https://discord.com/channels/111222333444555666/900000000000000002/900000000000000002"
+          GuildID: 111222333444555666
+          ChannelID: 123456789012345678
+          Author: { ID: 987654321098765432, String: "Linker#0001" }
+      messages:
+        - { id: 900000000000000002, channel_id: 900000000000000002, author_id: 500000000000000001, content: "first post" }
+    assertions:
+      sent_messages:
+        - channel_id: 123456789012345678
+          embed_title: "Message Link"
+          embed_contains: "#️⃣ [introduction](https://discord.com/channels/111222333444555666/900000000000000002/)"
+
   # ===== a message is quoted only where the member who linked it can see the channel =====
   # The default guild owner is the invoker (every permission), so these name another owner
   # and give @everyone (the guild's id) View Channel (1024).
