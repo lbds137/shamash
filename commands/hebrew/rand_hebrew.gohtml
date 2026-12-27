@@ -36,7 +36,29 @@
 {{ $groupModeArg := reFind "\\A\\d+x\\d+\\z" $trimmedArg }}
 {{ $singleModeArg := reFind "\\A\\d+\\z" $trimmedArg }}
 {{ $randString := "" }}
+{{/* no more than 1000 letters in all, as /hebrew random allows. Each number is checked
+    before the product: `or` evaluates every argument and mult wraps int64 */}}
+{{ $tooMany := false }}
 {{ if $groupModeArg }}
+    {{ $subArgs := split $groupModeArg "x" }}
+    {{ $groups := toInt (index $subArgs 0) }}
+    {{ $letters := toInt (index $subArgs 1) }}
+    {{ $tooMany = or (gt $groups 1000) (gt $letters 1000) }}
+    {{ if not $tooMany }}
+        {{ $tooMany = gt (mult $groups $letters) 1000 }}
+    {{ end }}
+{{ else if $singleModeArg }}
+    {{ $tooMany = gt (toInt $singleModeArg) 1000 }}
+{{ end }}
+{{ if $tooMany }}
+    {{ execCC $embed_exec $yagpdbChannelID 0 (sdict
+        "ChannelID" .Channel.ID
+        "Title" "Too Many Letters"
+        "Description" "⚠️ Ask for no more than 1000 letters in all."
+        "DeleteResponse" true
+        "DeleteDelay" $deleteResponseDelay
+    ) }}
+{{ else if $groupModeArg }}
     {{ $subArgs := split $groupModeArg "x" }}
     {{ $numGroups := toInt (index $subArgs 0) }}
     {{ $numLetters := toInt (index $subArgs 1) }}

@@ -2340,3 +2340,33 @@ tests:
     assertions:
       sent_messages:
         - { content_equals: "### Missing Argument\n\n⚠️ You did not provide a key to look up!" }
+
+  # ===== rand_hebrew: no more than 1000 letters in all =====
+  - name: "rand_hebrew - More than 1000 letters is refused"
+    template: "../../../commands/hebrew/rand_hebrew.gohtml"
+    context:
+      args: ["1001"]
+    assertions:
+      sent_messages: [{ embed_title: "Too Many Letters", embed_contains: "no more than 1000 letters in all" }]
+
+  - name: "rand_hebrew - Groups that come to more than 1000 letters are refused"
+    template: "../../../commands/hebrew/rand_hebrew.gohtml"
+    context:
+      args: ["2x501"]
+    assertions:
+      sent_messages: [{ embed_title: "Too Many Letters", embed_contains: "no more than 1000 letters in all" }]
+
+  - name: "rand_hebrew - A number too large to count is refused"
+    template: "../../../commands/hebrew/rand_hebrew.gohtml"
+    context:
+      args: ["99999999999x99999999999"]
+    assertions:
+      sent_messages: [{ embed_title: "Too Many Letters", embed_contains: "no more than 1000 letters in all" }]
+
+  - name: "rand_hebrew - Exactly 1000 letters in groups is allowed"
+    template: "../../../commands/hebrew/rand_hebrew.gohtml"
+    context:
+      args: ["10x100"]
+      seed: 1
+    assertions:
+      sent_messages: [{ embed_title: "Hebrew Generator" }]
