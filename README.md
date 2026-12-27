@@ -75,7 +75,7 @@ Text commands use your server's YAGPDB prefix, written `-` below.
 | `channel_activity.gohtml` | **Staff.** Which channels have gone quiet, from what the tracker recorded |
 | `channel_activity_pager.gohtml` | **Staff.** The pages, buttons and CSV download of that report |
 | `directory.gohtml` | **Staff.** Every week, clears YAGPDB's messages in its channel and posts a list of the server's channels and their topics |
-| `channel_link.gohtml` | A message that is only a channel mention posts linked notes in both channels, to move a conversation |
+| `channel_link.gohtml` | A message that is only a channel mention posts linked notes in both channels, to move a conversation. The member must be able to see and post in the other channel |
 | `pointer_slash.gohtml` | `/pointer`: post a link to a message, with an optional note |
 | `message_pointer.gohtml` | The text version of `/pointer` |
 
