@@ -200,8 +200,8 @@ tests:
     context:
       interaction: { type: slash, subcommand: delrep, options: { user1: 100000000000000001, user3: 100000000000000002 } }
       exec_responses:
-        'delrep "100000000000000001"': "ok"
-        'delrep "100000000000000002"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000002"': "Deleted all of 100000000000000002's Rep."
     expected:
       output_equals: ""
     assertions:
@@ -219,8 +219,8 @@ tests:
     context:
       interaction: { type: slash, subcommand: delrep, options: { user1: 100000000000000001, user3: 100000000000000003 } }
       exec_responses:
-        'delrep "100000000000000001"': "ok"
-        'delrep "100000000000000003"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000003"': "Deleted all of 100000000000000003's Rep."
     assertions:
       execs:
         - { line: 'delrep "100000000000000001"' }
@@ -235,7 +235,7 @@ tests:
     context:
       interaction: { type: slash, subcommand: delrep, options: { user1: 100000000000000001, user2: 100000000000000001 } }
       exec_responses:
-        'delrep "100000000000000001"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
     assertions:
       execs:
         - { line: 'delrep "100000000000000001"' }
@@ -249,11 +249,11 @@ tests:
     context:
       interaction: { type: slash, subcommand: delrep, options: { user1: 100000000000000001, user2: 100000000000000002, user3: 100000000000000003, user4: 100000000000000004, user5: 100000000000000005 } }
       exec_responses:
-        'delrep "100000000000000001"': "ok"
-        'delrep "100000000000000002"': "ok"
-        'delrep "100000000000000003"': "ok"
-        'delrep "100000000000000004"': "ok"
-        'delrep "100000000000000005"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000002"': "Deleted all of 100000000000000002's Rep."
+        'delrep "100000000000000003"': "Deleted all of 100000000000000003's Rep."
+        'delrep "100000000000000004"': "Deleted all of 100000000000000004's Rep."
+        'delrep "100000000000000005"': "Deleted all of 100000000000000005's Rep."
     assertions:
       execs:
         - { line: 'delrep "100000000000000001"' }
@@ -296,9 +296,11 @@ tests:
         - { kind: followup, ephemeral: false, embed_title: "Server defaults saved" }
         - { kind: delete, ephemeral: true, delay: 0s, content_contains: "⏳ On it." }
 
+  # (staff, so the router lets the run through to bootstrap's own Administrator check)
   - name: "staff_slash bootstrap: a non-Administrator is refused ephemerally, nothing written (F16)"
     template: "../../../commands/members/staff_slash.gohtml"
     context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [222222222222222222] }
       interaction: { type: slash, subcommand: bootstrap, options: { staff_role: 111111111111111111 } }
       guild: { owner_id: 1 }
       members: [500000000000000001]
@@ -393,3 +395,61 @@ tests:
       exec_data: { probe: true }
     expected:
       output_contains: "Use /staff as a slash command"
+
+  # ---- staff only, whatever the panel's group allows: the Staff role, or Administrator.
+  # (the tests above run as the guild owner, the emulator's default, who has every permission)
+  - name: "staff_slash: a member without the Staff role is refused, no handler runs"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      guild: { owner_id: 1 }
+      interaction: { type: slash, subcommand: bump_reset }
+    expected:
+      output_equals: ""
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Global", value_equals: { Embed Color: 9807270, Delete Trigger Delay: 5, Delete Response Delay: 10, Last Bump: "earlier" } }
+      deletions: []
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "staff_slash: a member without the Staff role can't open the roles panel"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      guild: { owner_id: 1 }
+      interaction: { type: slash, subcommand: roles, options: { roles: "<@&111111111111111111>" } }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Staff", value_equals: {} }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "staff_slash: the Staff role gets in without Administrator"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [222222222222222222] }
+      guild: { owner_id: 1 }
+      interaction: { type: slash, subcommand: bump_reset }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Global", value_equals: { Embed Color: 9807270, Delete Trigger Delay: 5, Delete Response Delay: 10 } }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
+        - { kind: edit, ephemeral: true, content_contains: "✅ Bump timer reset." }
+
+  - name: "staff_slash: an Administrator by role gets in without the Staff role"
+    template: "../../../commands/members/staff_slash.gohtml"
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [777777777] }
+      guild:
+        owner_id: 1
+        roles:
+          - { id: 111111111111111111, name: "Mod" }
+          - { id: 222222222222222222, name: "Helper" }
+          - { id: 777777777, name: "Admin", permissions: 8 }
+      interaction: { type: slash, subcommand: bump_reset }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Global", value_equals: { Embed Color: 9807270, Delete Trigger Delay: 5, Delete Response Delay: 10 } }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_contains: "⏳ On it." }
+        - { kind: edit, ephemeral: true, content_contains: "✅ Bump timer reset." }

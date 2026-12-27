@@ -2191,3 +2191,86 @@ tests:
             embed_contains: "https://thenighthouse.org/glossary/#xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"",
           },
         ]
+
+  # ===== staff only on the text path: the Staff role (111111111) or Administrator =====
+  # (the tests above run as the guild owner, the emulator's default, who has every
+  # permission; owner_id: 1 makes the invoker an ordinary member)
+
+  - name: "rules - A member without the Staff role is refused, nothing is posted"
+    template: "../../../commands/rules/rules.gohtml"
+    context:
+      args: []
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Rules", value: { "Rule #1": "Be respectful to all members." } }
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      sent_messages: []
+
+  - name: "rules - The Staff role posts without Administrator"
+    template: "../../../commands/rules/rules.gohtml"
+    context:
+      args: []
+      user: { roles: [111111111] }
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Rules", value: { "Rule #1": "Be respectful to all members." } }
+    assertions:
+      sent_messages: [{ embed_title: "Rules", embed_contains: "Be respectful to all members." }]
+
+  - name: "simple_db_lookup - A member without the Staff role is refused, nothing is shown"
+    template: "../../../commands/db/simple_db_lookup.gohtml"
+    context:
+      args: ["Commands", "embed_exec"]
+      guild: { owner_id: 1 }
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      sent_messages: []
+
+  - name: "simple_db_lookup - The Staff role looks up without Administrator"
+    template: "../../../commands/db/simple_db_lookup.gohtml"
+    context:
+      args: ["Commands", "embed_exec"]
+      user: { roles: [111111111] }
+      guild: { owner_id: 1 }
+    assertions:
+      sent_messages: [{ embed_contains: "123" }]
+
+  - name: "gematria_bootstrap - A member without the Staff role is refused, the tables stay"
+    template: "../../../commands/gematria/gematria_bootstrap.gohtml"
+    context:
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Gematria", value: { kept: "as it was" } }
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Gematria", value_equals: { kept: "as it was" } }
+
+  - name: "gematria_bootstrap - The Staff role rebuilds the tables without Administrator"
+    template: "../../../commands/gematria/gematria_bootstrap.gohtml"
+    context:
+      user: { roles: [111111111] }
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Gematria", value: { kept: "as it was" } }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Gematria", value_contains: "Values" }
+
+  - name: "inactivity - A member without the Staff role is refused before the arguments are read"
+    template: "../../../commands/members/inactivity.gohtml"
+    context:
+      args: ["date", "2026-12-01"]
+      guild: { owner_id: 1 }
+    setup_db:
+      - { user_id: 0, key: "Inactivity Prune", value: { Next Date: "kept" } }
+    expected:
+      output_contains: "⚠️ Staff only."
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Inactivity Prune", value_equals: { Next Date: "kept" } }
+      sent_messages: []

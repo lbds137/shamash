@@ -354,3 +354,60 @@ tests:
       exec_data: { probe: true }
     expected:
       output_contains: "Use /setup as a slash command"
+
+  # ---- staff only, whatever the panel's group allows: the Staff role, or Administrator
+  - name: "setup_slash: a member without the Staff role or Administrator can't view"
+    template: "../../../commands/plumbing/setup_slash.gohtml"
+    setup_db:
+      - user_id: 0
+        key: "Roles"
+        value: { Staff: "700000000000000001" }
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [700000000000000002] }
+      interaction: { type: slash, subcommand: view }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "setup_slash: a member without the Staff role or Administrator can't set a channel"
+    template: "../../../commands/plumbing/setup_slash.gohtml"
+    setup_db:
+      - user_id: 0
+        key: "Roles"
+        value: { Staff: "700000000000000001" }
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [700000000000000002] }
+      interaction: { type: slash, subcommand: channels, options: { mod_log: 888888888888888802 } }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Channels", not_exists: true }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "setup_slash: a member without the Staff role or Administrator can't set a role"
+    template: "../../../commands/plumbing/setup_slash.gohtml"
+    setup_db:
+      - user_id: 0
+        key: "Roles"
+        value: { Staff: "700000000000000001" }
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [700000000000000002] }
+      interaction: { type: slash, subcommand: roles, options: { bump: 700000000000000005 } }
+    assertions:
+      db_checks:
+        - { user_id: 0, key: "Roles", value_equals: { Staff: "700000000000000001" } }
+      interaction_responses:
+        - { kind: message, ephemeral: true, content_equals: "⚠️ Staff only." }
+
+  - name: "setup_slash: the Staff role alone still views"
+    template: "../../../commands/plumbing/setup_slash.gohtml"
+    setup_db:
+      - user_id: 0
+        key: "Roles"
+        value: { Staff: "700000000000000001" }
+    context:
+      user: { id: 500000000000000001, username: "Invoker", roles: [700000000000000001] }
+      interaction: { type: slash, subcommand: view }
+    assertions:
+      interaction_responses:
+        - { kind: message, ephemeral: true, embed_title: "Server setup" }

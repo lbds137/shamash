@@ -34,6 +34,13 @@
     {{- end -}}
 {{- end -}}
 {{ if not $staff }}
+    {{/* staff only on the text path too, whatever the panel's group allows: the Staff role, or
+      Administrator (bit 8; the owner has every bit). /staff checks before it sets ExecData.Staff */}}
+    {{ if not (or (hasRoleID (toInt $staffRoleID))
+        (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+        ⚠️ Staff only.
+        {{ return }}
+    {{ end }}
     {{ $trigger = .Message.Content }}
 {{ end }}
 {{/* the /staff path answers through execCCs, and an id that isn't in the Commands dict

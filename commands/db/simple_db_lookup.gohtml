@@ -6,6 +6,14 @@
   Dependencies: `embed_exec`, `db_get_embed`
 */ -}}
 
+{{/* staff only, whatever the panel's group allows: the Staff role, or Administrator (bit 8;
+  the owner has every bit). It prints server entries in the channel */}}
+{{ if not (or (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))
+    (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+    ⚠️ Staff only.
+    {{ return }}
+{{ end }}
+
 {{ $args := parseArgs 2
     (joinStr ""
         "Usage: `[Category]` `[Key]`\n\n"

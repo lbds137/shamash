@@ -10,9 +10,6 @@
 {{ $deleteTriggerDelay := toInt ($globalDict.Get "Delete Trigger Delay") }}
 {{ $deleteResponseDelay := toInt ($globalDict.Get "Delete Response Delay") }}
 
-{{ $globalDict.Del "Last Bump" }}
-{{ dbSet 0 "Global" $globalDict }}
-
 {{/* the /staff path (staff_slash execCCs this with ExecData.Staff): the reply replaces the
   router's ephemeral ack on the inherited interaction (the text path deletes its reply
   after a delay), and there is no trigger message to delete */}}
@@ -22,6 +19,20 @@
         {{- $staff = true -}}
     {{- end -}}
 {{- end -}}
+{{/* staff only on the text path too, whatever the panel's group allows: the Staff role, or
+  Administrator (bit 8; the owner has every bit). /staff checks before it sets ExecData.Staff.
+  Checked before the write below */}}
+{{ if not $staff }}
+    {{ if not (or (hasRoleID (toInt ((or (dbGet 0 "Roles").Value sdict).Get "Staff")))
+        (bitwiseAnd (getTargetPermissionsIn .User.ID .Channel.ID) 8)) }}
+        ⚠️ Staff only.
+        {{ return }}
+    {{ end }}
+{{ end }}
+
+{{ $globalDict.Del "Last Bump" }}
+{{ dbSet 0 "Global" $globalDict }}
+
 {{ if $staff }}
     {{ editResponse nil 0 (complexMessage "content" "✅ Bump timer reset.") }}
 {{ else }}
