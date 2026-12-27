@@ -1716,3 +1716,23 @@ tests:
         - { kind: update, embed_title: "Admin › Greeting removed" }
       db_checks:
         - { user_id: 0, key: "Admin", value_equals: { Motd: "stay golden" } }
+
+  # the confirm's buttons stop working an hour after the stamp: the record goes then too
+  - name: "edit delete_rule: the pending record is stored to go after an hour"
+    template: "../../../commands/edit/edit_slash.gohtml"
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: slash, subcommand: delete_rule, options: { rule: 3 } }
+    assertions:
+      db_checks:
+        - { user_id: 111111111111111111, key: "Edit Pending", expires_in: 3600,
+            value_equals: { kind: rule, rule: 3, stamp: 1767366245 } }
+
+  - name: "edit delete_entry: the pending record is stored to go after an hour"
+    template: "../../../commands/edit/edit_slash.gohtml"
+    context:
+      user: { roles: [888888888] }
+      interaction: { type: slash, subcommand: delete_entry, options: { section: "Admin", name: "Greeting" } }
+    assertions:
+      db_checks:
+        - { user_id: 111111111111111111, key: "Edit Pending", expires_in: 3600 }
