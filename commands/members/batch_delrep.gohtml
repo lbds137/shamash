@@ -47,14 +47,39 @@
 {{ end }}
 {{ $userIDs := reFindAll "\\d{16,}" $input }}
 {{ $count := len $userIDs }}
-{{ $result := "The following users have been purged from the Reputation leaderboard: " }}
+{{ $result := "" }}
 
 {{ if gt $count 0 }}
+  {{/* delrep answers "Deleted all of <id>'s <points name>." when it deleted, and with a plain
+    sentence, not an error, when it refused (the reputation system is off, or the caller is
+    no reputation admin): only the first counts as purged, and one refusal is quoted */}}
+  {{- $purged := "" -}}
+  {{- $failed := "" -}}
+  {{- $answer := "" -}}
   {{- $sliceCutoff := toInt (min $count 5) -}}
   {{- range $userID := (slice $userIDs 0 $sliceCutoff) -}}
-      {{- $silent := exec "delrep" $userID -}}
-      {{- $result = joinStr "" $result "\n- <@" $userID ">" -}}
+      {{- $reply := toString (exec "delrep" $userID) -}}
+      {{- if hasPrefix $reply "Deleted" -}}
+          {{- $purged = joinStr "" $purged "\n- <@" $userID ">" -}}
+      {{- else -}}
+          {{- $failed = joinStr "" $failed "\n- <@" $userID ">" -}}
+          {{- $answer = or $answer $reply -}}
+      {{- end -}}
   {{- end -}}
+  {{ if $purged }}
+      {{- $result = joinStr "" "The following users have been purged from the Reputation leaderboard: " $purged -}}
+  {{ end }}
+  {{ if $failed }}
+      {{- $failed = joinStr "" "⚠️ The following users were not purged: " $failed -}}
+      {{- if $answer -}}
+          {{- $failed = joinStr "" $failed "\n\nYAGPDB's answer: " $answer -}}
+      {{- end -}}
+      {{- if $result -}}
+          {{- $result = joinStr "\n\n" $result $failed -}}
+      {{- else -}}
+          {{- $result = $failed -}}
+      {{- end -}}
+  {{ end }}
 
   {{ if gt $count 5 }}
       {{- $result = joinStr "\n\n" $result "The following users could not be purged due to custom command limits: " -}}

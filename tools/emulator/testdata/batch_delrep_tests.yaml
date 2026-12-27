@@ -29,8 +29,8 @@ tests:
     context:
       message_content: "-batch_delrep 100000000000000001 100000000000000002"
       exec_responses:
-        'delrep "100000000000000001"': "ok"
-        'delrep "100000000000000002"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000002"': "Deleted all of 100000000000000002's Rep."
     assertions:
       execs:
         - { line: 'delrep "100000000000000001"' }
@@ -43,11 +43,11 @@ tests:
     context:
       message_content: "-batch_delrep 100000000000000001 100000000000000002 100000000000000003 100000000000000004 100000000000000005 100000000000000006 100000000000000007"
       exec_responses:
-        'delrep "100000000000000001"': "ok"
-        'delrep "100000000000000002"': "ok"
-        'delrep "100000000000000003"': "ok"
-        'delrep "100000000000000004"': "ok"
-        'delrep "100000000000000005"': "ok"
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000002"': "Deleted all of 100000000000000002's Rep."
+        'delrep "100000000000000003"': "Deleted all of 100000000000000003's Rep."
+        'delrep "100000000000000004"': "Deleted all of 100000000000000004's Rep."
+        'delrep "100000000000000005"': "Deleted all of 100000000000000005's Rep."
     assertions:
       execs:
         - { line: 'delrep "100000000000000001"' }
@@ -68,6 +68,32 @@ tests:
       execs: []
       sent_messages:
         - { embed_title: "Missing User IDs", embed_contains: "at least one user ID" }
+
+  # ---- delrep's own answer decides what counts as purged
+  - name: "batch_delrep: an ID delrep refuses is listed as not purged, with YAGPDB's answer"
+    template: "../../../commands/members/batch_delrep.gohtml"
+    snapshot: true
+    context:
+      message_content: "-batch_delrep 100000000000000001 100000000000000002"
+      exec_responses:
+        'delrep "100000000000000001"': "Deleted all of 100000000000000001's Rep."
+        'delrep "100000000000000002"': "You're not an reputation admin. (no manage servers perms and no rep admin role)"
+    assertions:
+      sent_messages:
+        - embed_title: "Batch Reputation Deletion"
+          embed_contains: "purged from the Reputation leaderboard: \\n- <@100000000000000001>\\n\\n⚠️ The following users were not purged: \\n- <@100000000000000002>\\n\\nYAGPDB's answer: You're not an reputation admin."
+
+  - name: "batch_delrep: when delrep refuses every ID nothing is reported as purged"
+    template: "../../../commands/members/batch_delrep.gohtml"
+    snapshot: true
+    context:
+      message_content: "-batch_delrep 100000000000000001"
+      exec_responses:
+        'delrep "100000000000000001"': "You're not an reputation admin. (no manage servers perms and no rep admin role)"
+    assertions:
+      sent_messages:
+        - embed_title: "Batch Reputation Deletion"
+          embed_contains: '"description": "⚠️ The following users were not purged: \n- <@100000000000000001>'
 
   # ---- staff only on the text path: the Staff role or Administrator
   # (the tests above run as the guild owner, the emulator's default; owner_id: 1 makes the
