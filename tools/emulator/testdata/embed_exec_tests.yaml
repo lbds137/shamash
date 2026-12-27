@@ -255,3 +255,14 @@ tests:
       exec_data: { Respond: true, Title: "t", Description: "d" }
     expected:
       error_contains: "invalid interaction token"
+
+  # getMember finds nobody for a user who has left (members: only the listed ones exist)
+  - name: "embed_exec: an AuthorID of someone who left falls back to the server as author"
+    template: "../../../commands/plumbing/embed_exec.gohtml"
+    strict: true
+    context:
+      exec_data: { AuthorID: 300000000000000001, Title: "T", Description: "d" }
+      members: [1]
+    assertions:
+      sent_messages:
+        - { embed_title: "T", embed_contains: '"name": "G"' }

@@ -13,8 +13,13 @@
 {{ $authorColor := 0 }}
 {{ $execAuthorValid := reFind "\\A\\d{16,}\\z" (toString .ExecData.AuthorID) }}
 {{ $execAuthorNotGuild := ne (toString .ExecData.AuthorID) (toString .Guild.ID) }}
+{{/* getMember finds nobody for a user who has left: the embed then carries the server's
+  name, as it does without an AuthorID */}}
+{{ $member := "" }}
 {{ if and $execAuthorValid $execAuthorNotGuild }}
-    {{ $member := getMember .ExecData.AuthorID }}
+    {{ $member = getMember .ExecData.AuthorID }}
+{{ end }}
+{{ if $member }}
     {{ $userFull := $member.User.String }}
     {{ if $member.Nick }}
         {{ $userFull = joinStr "" $member.Nick " (" $member.User.String ")" }}
