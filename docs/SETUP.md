@@ -49,7 +49,8 @@ In YAGPDB's control panel, create two custom command groups:
 - `Utility`: everyone
 - `Staff Utility`: restrict it to your staff roles
 
-Do the restriction first. Several staff commands do not check permissions themselves, so the
+Do the restriction first, and give yourself the staff role, or the group may shut you out too.
+Several staff commands do not check permissions themselves, so the
 group is what stops other members from running them.
 
 ## 2. Add the commands
@@ -105,7 +106,8 @@ python3 scripts/gen-config-sync.py
 ```
 
 Paste the new `commands/plumbing/config_sync.gohtml` into your `config_sync` command, and
-check that it is enabled and has a channel. It runs within an hour.
+check that it is enabled and has a channel. It runs within an hour. Steps 5 and 6 can go ahead
+before then; step 7 has to wait for it.
 
 `make ci` expects a number for every command file, so it reports the ones you left out. That
 check is for upkeep of the full set and does not affect your server.
@@ -158,7 +160,8 @@ YAGPDB gives a server without premium less room, and part of this set does not f
   where there is one. `db_slash`, `cipher_slash` and `hebrew_slash` are still too long, so
   `/db`, `/cipher` and `/hebrew` cannot be installed.
 - **10 database calls per run.** `bootstrap` needs more: it saves the first settings section
-  and then stops with an error. `/setup` still sets roles and channels. Other commands may
+  and then stops with an error. Set roles and channels with `/setup` instead (not tried on a
+  free server). Other commands may
   reach this limit too; they have not all been checked.
 - **10 slash commands.** The set has 16, so choose.
 - **One `execCC` per run.** Set the stored `ExecCC Limit` to `1`
