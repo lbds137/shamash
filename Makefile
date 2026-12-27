@@ -147,7 +147,7 @@ deploy-manifest: build-yagmin ## Print the deploy manifest for SERVER=<main|lotv
 	@test -n "$(SERVER)" || (echo "Usage: make deploy-manifest SERVER=main" && exit 1)
 	@python3 scripts/deploy-manifest.py $(SERVER)
 
-test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel.json/manifest/config_sync checks + the cloud setup test
+test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel/manifest/config_sync/README-list checks + the cloud setup test
 	@echo "🧪 Running deploy tooling tests..."
 	@node --test deploy/deploy.test.js
 	@python3 scripts/deploy_panel_check.py
@@ -156,6 +156,8 @@ test-deploy: build-yagmin ## Node parity tests for deploy.js + the panel.json/ma
 	@python3 scripts/test_changed_since_deploy.py
 	@python3 scripts/gen_config_sync_test.py
 	@python3 scripts/cloud_setup_test.py
+	@python3 scripts/readme_commands_test.py
+	@python3 scripts/deploy_panel_check.py --panel deploy/panel.example.json
 	@python3 scripts/gen-config-sync.py --check
 
 config-sync: ## Regenerate commands/plumbing/config_sync.gohtml from deploy/panel.json

@@ -88,9 +88,7 @@ A choice cannot contain `|` or a backtick; 25 choices max, 100 characters each, 
 
 - **embed_exec** - Universal embed creation
 - **db** - Database operations (get/set/add/remove/delete/dump)
-- **message_link** - Message reference handling, called by log_user (both in
-  commands/plumbing/; log_user is unmanaged: never deployed, its live copy holds the real
-  watched ID; message_link deploys normally)
+- **message_link** - Message reference handling; no command in this repo calls it
 
 ### Limits
 

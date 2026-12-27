@@ -66,5 +66,5 @@
     "commands/cipher/cipher_slash.gohtml": {"main": 114},
     "commands/cipher/cipher_old.gohtml": {"main": 115}
   },
-  "unmanaged": ["commands/plumbing/log_user.gohtml"]
+  "unmanaged": []
 }

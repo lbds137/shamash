@@ -1007,12 +1007,6 @@
       "slashDescription": null,
       "slash": null
     },
-    "commands/plumbing/log_user.gohtml": {
-      "deferMode": 0,
-      "interval": null,
-      "slashDescription": null,
-      "slash": null
-    },
     "commands/plumbing/message_link.gohtml": {
       "deferMode": 0,
       "interval": null,

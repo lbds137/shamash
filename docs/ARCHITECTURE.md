@@ -51,9 +51,8 @@ Core services are implemented as reusable custom commands:
 
 - **`embed_exec`**: Universal embed creation service
 - **`db`**: Database operations service
-- **`message_link`**: Message linking service, called by log_user (both in
-  commands/plumbing/; log_user is unmanaged: never deployed, its live copy holds the real
-  watched ID; message_link deploys normally)
+- **`message_link`**: Message linking service, run by another command through `execCC`
+  (no command in this repo calls it)
 
 ## Data Flow Architecture
 

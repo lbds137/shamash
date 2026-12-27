@@ -148,14 +148,13 @@ instead of listing them, so the same overwrite risk noted below can't reach the 
 - **Retire:** `disable: [id]` in a run, then `git mv` the file to `retired/` and drop it from
   `deploy/panel.json`. Deleting the command in the panel is permanent and stays Lila's.
 
-`deploy/panel.json`'s top-level `"unmanaged"` list names repo files (like `log_user`) that
+`deploy/panel.json`'s top-level `"unmanaged"` list names repo files that
 mirror a live panel command without an id: the manifest and deploy tooling skip them entirely.
 
 ## Before retiring or deleting a command
 
 Check the live panel for callers first: it can have commands the repo doesn't (test commands,
-or an unmanaged file's own live copy holding data this repo's copy can't -- see `log_user`
-above). Do a read-only pass over the panel tab, the same
+or an unmanaged file's own live copy holding data this repo's copy can't). Do a read-only pass over the panel tab, the same
 tab procedure this skill already uses, searching live command code for the command's name and
 for its `Commands`-dict key. Only once that comes up empty is it safe to retire or delete.
 

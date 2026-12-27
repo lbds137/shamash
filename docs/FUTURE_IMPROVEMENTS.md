@@ -17,7 +17,7 @@ folder per topic, groups mixed: bump/ (bump_check, bump_remind, bump_reset), rul
 atbash, pyramid, rand_hebrew), color/, db/ (db, db_get_embed, db_get_text,
 simple_db_edit, simple_db_lookup), members/ (hiatus, unhiatus, inactivity, staff_roles,
 role_ping…), channels/ (channel_activity + pager, channel_tracker, directory,
-channel_link, message_pointer), plumbing/ (embed_exec, message_link, log_user,
+channel_link, message_pointer), plumbing/ (embed_exec, message_link,
 ticket_clean, bootstrap)… — final placement of the rest decided in the unit's spec, with
 folders matching the planned slash roots. The panel group moves into each header as a
 `Group:` line, checked by CI and set from the header by the browser deploy like the trigger.
@@ -398,8 +398,7 @@ gets a failing test first.
   shipped without the loop (invoker-colored).
 - Fixed 2026-10-04 (Lila's yes; tests red on the old templates): message_link built the
   same `.../icons/<id>/.png` URL with no `.Guild.Icon` guard (now the Default Avatar).
-  message_link is managed (panel.json main 32, lotv 11, rose 4) and deploys normally;
-  the "unmanaged" note in its docs meant its caller, log_user (docs reworded).
+  message_link is managed (panel.json main 32, lotv 11, rose 4) and deploys normally.
 - Fixed 2026-10-04 (same review): avatar_viewer, message_link, embed_exec, rules and
   rules_pager picked `.gif` by Global "Guild Premium Tier"; they now use the hash's `a_`
   prefix, as YAGPDB's GuildSet.IconURL does (vendor dstate interface.go:158-166). Global
